@@ -1,0 +1,6 @@
+﻿
+*** BACKEND ***
+
+Install-Package AWSSDK.EC2
+Install-Package AWSSDK.S3
+Install-Package Npgsql.EntityFrameworkCore.PostgreSQL

@@ -1,0 +1,2 @@
+Lógica de autenticación y funciones para gestionar sitios de hosting
+(APIs para operaciones con AWS y la base de datos)

@@ -1,0 +1,1 @@
+Configuraciones (credenciales, conexión a DB, etc.)
