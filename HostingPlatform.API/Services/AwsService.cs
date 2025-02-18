@@ -30,12 +30,12 @@ namespace HostingPlatform.API.Services
         {
             var runRequest = new RunInstancesRequest
             {
-                ImageId = "ami-0c55b159cbfafe1f0", // Reemplaza con una AMI válida (Amazon Linux 2, por ejemplo)
+                ImageId = "ami-07a64b147d3500b6a", // Reemplaza con una AMI válida (Amazon Linux 2, por ejemplo)
                 InstanceType = InstanceType.T2Micro,
                 MinCount = 1,
                 MaxCount = 1,
-                KeyName = "tu-key-pair", // Asegúrate de tener un key pair creado en AWS
-                SecurityGroupIds = new System.Collections.Generic.List<string> { "sg-xxxxxxxx" } // Reemplaza con tu grupo de seguridad
+                KeyName = "AwsService.cs", // Asegúrate de tener un key pair creado en AWS
+                SecurityGroupIds = new System.Collections.Generic.List<string> { "sg-02b0b7ad0188f6f24" } // Reemplaza con tu grupo de seguridad
             };
 
             var runResponse = await _ec2Client.RunInstancesAsync(runRequest);
