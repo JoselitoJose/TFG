@@ -2,6 +2,8 @@
 using HostingPlatform.API.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using HostingPlatform.API.Models;
+
 
 namespace HostingPlatform.API.Controllers
 {
@@ -16,6 +18,8 @@ namespace HostingPlatform.API.Controllers
             _awsService = awsService;
         }
 
+
+        // Endpoint para lanzar una instancia
         [HttpPost("launch")]
         public async Task<IActionResult> LaunchInstance()
         {
@@ -24,12 +28,45 @@ namespace HostingPlatform.API.Controllers
                 var instance = await _awsService.LaunchEC2InstanceAsync();
                 return Ok(new { Message = "Instancia lanzada exitosamente", Instance = instance });
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 return StatusCode(500, new { Error = ex.Message });
             }
         }
 
+        // Endpoint para detener la instancia
+        [HttpPost("stop")]
+        public async Task<IActionResult> StopInstance([FromBody] InstanceActionRequest request)
+        {
+            try
+            {
+                var response = await _awsService.StopEC2InstanceAsync(request.InstanceId);
+                return Ok(new { Message = "Instancia detenida exitosamente", Response = response });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Error = ex.Message });
+            }
+        }
+
+        // Endpoint para terminar la instancia
+        [HttpPost("terminate")]
+        public async Task<IActionResult> TerminateInstance([FromBody] InstanceActionRequest request)
+        {
+            try
+            {
+                var response = await _awsService.TerminateEC2InstanceAsync(request.InstanceId);
+                return Ok(new { Message = "Instancia terminada exitosamente", Response = response });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Error = ex.Message });
+            }
+        }
+
+
+
+        // Endpoint para listar las instancias
         [HttpGet("instances")]
         public async Task<IActionResult> ListInstances()
         {

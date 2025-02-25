@@ -25,17 +25,20 @@ namespace HostingPlatform.API.Services
             _s3Client = new AmazonS3Client(awsOptions["AccessKey"], awsOptions["SecretKey"], region);
         }
 
+
+
+
         // Lanza una instancia EC2 de prueba (usa una AMI válida para tu región)
         public async Task<Instance> LaunchEC2InstanceAsync()
         {
             var runRequest = new RunInstancesRequest
             {
-                ImageId = "ami-07a64b147d3500b6a", // Reemplaza con una AMI válida (Amazon Linux 2, por ejemplo)
-                InstanceType = InstanceType.T2Micro,
+                ImageId = "ami-03c2970bdb10a9e99", // AMI válida (Amazon Linux 2, por ejemplo)
+                InstanceType = InstanceType.T3Micro,
                 MinCount = 1,
                 MaxCount = 1,
-                KeyName = "AwsService.cs", // Asegúrate de tener un key pair creado en AWS
-                SecurityGroupIds = new System.Collections.Generic.List<string> { "sg-02b0b7ad0188f6f24" } // Reemplaza con tu grupo de seguridad
+                KeyName = "AwsService.cs", // key pair creado en AWS (EC2)
+                SecurityGroupIds = new System.Collections.Generic.List<string> { "sg-0b8092d2e117bd705" } // Reemplaza con tu grupo de seguridad
             };
 
             var runResponse = await _ec2Client.RunInstancesAsync(runRequest);
@@ -48,6 +51,33 @@ namespace HostingPlatform.API.Services
             var response = await _ec2Client.DescribeInstancesAsync(new DescribeInstancesRequest());
             return response.Reservations;
         }
+
+
+        // PARAR instancias EC2
+        public async Task<StopInstancesResponse> StopEC2InstanceAsync(string instanceId)
+        {
+            var stopRequest = new StopInstancesRequest
+            {
+                InstanceIds = new List<string> { instanceId }
+            };
+
+            var response = await _ec2Client.StopInstancesAsync(stopRequest);
+            return response;
+        }
+
+        // TERMINAR instancias EC2
+        public async Task<TerminateInstancesResponse> TerminateEC2InstanceAsync(string instanceId)
+        {
+            var terminateRequest = new TerminateInstancesRequest
+            {
+                InstanceIds = new List<string> { instanceId }
+            };
+
+            var response = await _ec2Client.TerminateInstancesAsync(terminateRequest);
+            return response;
+        }
+
+
 
         // Sube un archivo a S3
         public async Task<string> UploadFileToS3Async(string bucketName, string key, Stream fileStream)
