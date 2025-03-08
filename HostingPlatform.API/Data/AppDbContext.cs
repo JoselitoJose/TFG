@@ -10,6 +10,14 @@ namespace HostingPlatform.API.Data
         {
         }
 
+        // Ejemplo: Tabla de Usuarios
+        public DbSet<User> Users { get; set; }
+
+        // Otras entidades que cree
+        // public DbSet<HostingConfig> HostingConfigs { get; set; }
+
+
+
         // Se declara un DbSet para la consulta de tiempo, que no se mapeará a una tabla real.
         public DbSet<TimeResponse> TimeResponses { get; set; }
     }
