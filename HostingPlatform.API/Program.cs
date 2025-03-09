@@ -11,6 +11,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Agrega servicios al contenedor.
 builder.Services.AddControllers();
+builder.Services.AddScoped<UserFileRepository>(); //para repositorios de archivos de usuarios
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 // Registra AwsService en el contenedor de dependencias.

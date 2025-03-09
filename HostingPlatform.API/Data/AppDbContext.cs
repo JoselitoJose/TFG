@@ -13,6 +13,10 @@ namespace HostingPlatform.API.Data
         // Ejemplo: Tabla de Usuarios
         public DbSet<User> Users { get; set; }
 
+       // tabla para los archivos subidos
+       public DbSet<UserFile> UserFiles { get; set; }
+
+
         // Otras entidades que cree
         // public DbSet<HostingConfig> HostingConfigs { get; set; }
 

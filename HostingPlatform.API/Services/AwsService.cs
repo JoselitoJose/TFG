@@ -5,6 +5,8 @@ using Amazon.EC2.Model;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,7 +30,7 @@ namespace HostingPlatform.API.Services
 
 
 
-        // Lanza una instancia EC2 de prueba (usa una AMI válida para tu región)
+        // Metodo para lanzar una instancia EC2 de prueba (usar una AMI válida para mi región, en este caso he usado amazon linux 2)
         public async Task<Instance> LaunchEC2InstanceAsync()
         {
             var runRequest = new RunInstancesRequest
@@ -78,20 +80,51 @@ namespace HostingPlatform.API.Services
         }
 
 
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-        // Sube un archivo a S3
+
+        // Método para subir un archivo a S3
         public async Task<string> UploadFileToS3Async(string bucketName, string key, Stream fileStream)
         {
             var putRequest = new PutObjectRequest
             {
-                BucketName = bucketName,
+                BucketName = bucketName,  //Aqui RECORDAR pasarle nombre del bucket
                 Key = key,
                 InputStream = fileStream,
-                CannedACL = S3CannedACL.Private
+                CannedACL = S3CannedACL.Private // O 'public-read' según lo necesite
             };
 
             var response = await _s3Client.PutObjectAsync(putRequest);
             return response.ETag;
+        }
+
+        // Método para listar archivos en un bucket (con un prefijo opcional)
+        public async Task<List<S3Object>> ListFilesInBucketAsync(string bucketName, string prefix = "")
+        {
+            var request = new ListObjectsV2Request
+            {
+                BucketName = bucketName,
+                Prefix = prefix
+            };
+
+            var response = await _s3Client.ListObjectsV2Async(request);
+            return response.S3Objects;
+        }
+
+        // Método para eliminar un archivo de S3
+        public async Task<bool> DeleteFileFromS3Async(string bucketName, string key)
+        {
+            var deleteRequest = new DeleteObjectRequest
+            {
+                BucketName = bucketName,
+                Key = key
+            };
+
+            var response = await _s3Client.DeleteObjectAsync(deleteRequest);
+            // Se puede verificar el código de estado HTTP para confirmar la eliminación
+            return response.HttpStatusCode == System.Net.HttpStatusCode.NoContent || response.HttpStatusCode == System.Net.HttpStatusCode.OK;
         }
     }
 }
