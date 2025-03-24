@@ -32,6 +32,12 @@ namespace HostingPlatform.API.Controllers
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> UploadFile([FromForm] FileUploadRequest request)
         {
+            if (!ModelState.IsValid)
+            {
+                // Esto devuelve los errores de validación en el response body
+                return BadRequest(ModelState);
+            }
+
             if (request.File == null || request.File.Length == 0)
             {
                 return BadRequest("No se proporcionó un archivo.");

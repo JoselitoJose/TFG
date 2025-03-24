@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { RouterOutlet, RouterLink } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { HttpClientModule } from '@angular/common/http';
@@ -12,11 +12,14 @@ import { AuthService } from './core/auth.service';
   imports: [
     CommonModule,
     RouterOutlet,
+    RouterLink,
     MatToolbarModule,
     MatButtonModule,
     HttpClientModule  // Agrega HttpClientModule aquí
   ],
-  template: `
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.css']
+  /*template: `
     <mat-toolbar color="primary">
       <span>HostingPlatform</span>
       <span style="flex: 1 1 auto;"></span>
@@ -24,7 +27,7 @@ import { AuthService } from './core/auth.service';
     </mat-toolbar>
     <router-outlet></router-outlet>
   `,
-  styles: []
+  styles: []*/
 })
 export class AppComponent {
   constructor(public authService: AuthService) { }

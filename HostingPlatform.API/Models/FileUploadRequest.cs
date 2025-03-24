@@ -7,10 +7,10 @@ namespace HostingPlatform.API.Models
     public class FileUploadRequest
     {
         // Nombre del bucket (si deseas que el cliente lo especifique; si no, puedes fijarlo en configuración)
-        public string Bucket { get; set; }
+        public string? Bucket { get; set; }  // Permite null
 
         // Nombre que tendrá el archivo en S3 (puedes generar uno si no se proporciona)
-        public string FileName { get; set; }
+        public string? FileName { get; set; } // Permite null
 
         // Archivo a subir (provisto desde el formulario)
         public IFormFile File { get; set; }

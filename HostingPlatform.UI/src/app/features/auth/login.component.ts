@@ -35,11 +35,12 @@ export class LoginComponent {
   constructor(private fb: FormBuilder, private authService: AuthService,
     private router: Router, private snackBar: MatSnackBar) {
     this.loginForm = this.fb.group({
-      username: ['', Validators.required],
-      password: ['', Validators.required]
+      EmailOrUserName: ['', Validators.required],
+      Password: ['', Validators.required]
     });
-  }
 
+  }
+  
   onSubmit() {
     if (this.loginForm.invalid) return;
 
