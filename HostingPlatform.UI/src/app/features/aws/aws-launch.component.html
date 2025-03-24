@@ -1,0 +1,11 @@
+<div class="aws-launch-container">
+  <mat-card>
+    <mat-card-title>Lanzar Instancia AWS</mat-card-title>
+    <mat-card-content>
+      <p>Presiona el botón para lanzar una nueva instancia EC2.</p>
+      <button mat-raised-button color="primary" (click)="launchInstance()" [disabled]="launching">
+        Lanzar Instancia
+      </button>
+    </mat-card-content>
+  </mat-card>
+</div>

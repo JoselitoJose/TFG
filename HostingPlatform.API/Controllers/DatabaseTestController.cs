@@ -23,7 +23,7 @@ namespace HostingPlatform.API.Controllers
         [HttpGet("now")]
         public async Task<IActionResult> GetCurrentTime()
         {
-            // Ejecuta una consulta simple para obtener el tiempo actual desde PostgreSQL
+            // Ejecuta una consulta simple para obtener el tiempo o hora actual desde PostgreSQL
             var result = await _context.Set<TimeResponse>()
                 .FromSqlRaw("SELECT NOW() AS CurrentTime")
                 .ToListAsync();

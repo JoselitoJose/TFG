@@ -1,0 +1,27 @@
+<div class="file-list-container">
+  <mat-card>
+    <mat-card-title>Lista de Archivos</mat-card-title>
+    <mat-card-content>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Fecha de Subida</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let file of files">
+            <td>{{file.id}}</td>
+            <td>{{file.fileName}}</td>
+            <td>{{file.uploadDate | date:'short'}}</td>
+            <td>
+              <button mat-button color="warn" (click)="deleteFile(file.id)">Eliminar</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,28 @@
+<div class="aws-dashboard-container">
+  <mat-card>
+    <mat-card-title>Instancias AWS</mat-card-title>
+    <mat-card-content>
+      <table>
+        <thead>
+          <tr>
+            <th>ID de Instancia</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let instance of instances">
+            <td>{{instance.InstanceId}}</td>
+            <td>{{instance.InstanceType}}</td>
+            <td>{{instance.State.Name}}</td>
+            <td>
+              <button mat-button color="accent" (click)="stopInstance(instance.InstanceId)">Detener</button>
+              <button mat-button color="warn" (click)="terminateInstance(instance.InstanceId)">Terminar</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </mat-card-content>
+  </mat-card>
+</div>

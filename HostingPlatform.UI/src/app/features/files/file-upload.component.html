@@ -1,0 +1,20 @@
+<div class="file-upload-container">
+  <mat-card>
+    <mat-card-title>Subir Archivo</mat-card-title>
+    <mat-card-content>
+      <form [formGroup]="uploadForm" (ngSubmit)="onSubmit()">
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>User ID</mat-label>
+          <input matInput formControlName="userId" type="number">
+        </mat-form-field>
+        <mat-form-field appearance="fill" class="full-width">
+          <mat-label>Hosting ID (opcional)</mat-label>
+          <input matInput formControlName="hostingId" type="number">
+        </mat-form-field>
+        <input type="file" (change)="onFileChange($event)">
+        <br><br>
+        <button mat-raised-button color="primary" type="submit">Subir Archivo</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -15,5 +15,9 @@ namespace HostingPlatform.API.Models
         [Required]
         [MaxLength(100)]
         public string Email { get; set; }
+
+        // Campo para la contraseña (en producción, guarda un hash)
+        [Required]
+        public string PasswordHash { get; set; }
     }
 }

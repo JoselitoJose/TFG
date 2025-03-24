@@ -22,6 +22,14 @@ namespace HostingPlatform.API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("HostingPlatform.API.Models.TimeResponse", b =>
+                {
+                    b.Property<DateTime>("CurrentTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.ToTable("TimeResponses");
+                });
+
             modelBuilder.Entity("HostingPlatform.API.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -34,6 +42,10 @@ namespace HostingPlatform.API.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("UserName")
                         .IsRequired()

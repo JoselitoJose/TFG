@@ -17,6 +17,8 @@ namespace HostingPlatform.API.Data
        public DbSet<UserFile> UserFiles { get; set; }
 
 
+        
+
         // Otras entidades que cree
         // public DbSet<HostingConfig> HostingConfigs { get; set; }
 
@@ -24,5 +26,12 @@ namespace HostingPlatform.API.Data
 
         // Se declara un DbSet para la consulta de tiempo, que no se mapeará a una tabla real.
         public DbSet<TimeResponse> TimeResponses { get; set; }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Configura TimeResponse como una entidad sin clave (keyless)
+            modelBuilder.Entity<TimeResponse>().HasNoKey();
+        }
     }
 }
