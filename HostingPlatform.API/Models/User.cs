@@ -19,5 +19,8 @@ namespace HostingPlatform.API.Models
         // Campo para la contraseña (en producción, guarda un hash)
         [Required]
         public string PasswordHash { get; set; }
+
+        // Espacio personal en S3 mediante un prefijo único que se asigna automáticamente tras el registro
+        public string S3Prefix { get; set; }
     }
 }

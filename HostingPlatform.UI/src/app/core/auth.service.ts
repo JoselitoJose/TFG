@@ -24,19 +24,25 @@ export class AuthService {
 
   // Simula el login. Cambia esta llamada al endpoint real cuando esté disponible.
   login(credentials: { EmailOrUserName: string; Password: string }): Observable<any> {
-    console.log('Login URL:', `${environment.apiUrl}/Auth/login`);
     const payload = {
       EmailOrUserName: credentials.EmailOrUserName,
       Password: credentials.Password
     };
-    return this.http.post<{ token: string }>(`${environment.apiUrl}/Auth/login`, payload)
+    return this.http.post<{ token: string, userId: number }>(`${environment.apiUrl}/Auth/login`, payload)
       .pipe(
         tap(response => {
           localStorage.setItem(this.tokenKey, response.token);
+          localStorage.setItem('userId', response.userId.toString());
           this.loggedIn.next(true);
         })
       );
   }
+
+  getCurrentUserId(): number {
+    return parseInt(localStorage.getItem('userId') || '0', 10);
+  }
+
+
 
 
   logout() {

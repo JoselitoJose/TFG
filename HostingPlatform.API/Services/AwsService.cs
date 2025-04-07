@@ -4,12 +4,14 @@ using Amazon.EC2;
 using Amazon.EC2.Model;
 using Amazon.S3;
 using Amazon.S3.Model;
+using HostingPlatform.API.Models;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+
 
 namespace HostingPlatform.API.Services
 {
@@ -84,6 +86,27 @@ namespace HostingPlatform.API.Services
         //////////////////////////////////////////////////////////////////////////////////////////////////////////
         //////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+        // Método para crear una carpeta unica en S3 referente a un nuevo usuario
+        public async Task CreateEmptyFolder(string prefix)
+        {
+            // Bucket donde guardarás todo
+            string bucketName = "mi-proyecto-hosting-bucket";
+
+            // S3 interpretará la clave terminada en "/" como carpeta vacía
+            string key = prefix + "/";
+
+            var putRequest = new PutObjectRequest
+            {
+                BucketName = bucketName,
+                Key = key,
+                // Un objeto vacío. Podrías poner "ContentBody = string.Empty" o "InputStream = new MemoryStream()".
+                ContentBody = string.Empty,
+                ContentType = "application/x-directory" // opcional
+            };
+
+            await _s3Client.PutObjectAsync(putRequest);
+        }
+
 
         // Método para subir un archivo a S3
         public async Task<string> UploadFileToS3Async(string bucketName, string key, Stream fileStream)
@@ -126,5 +149,34 @@ namespace HostingPlatform.API.Services
             // Se puede verificar el código de estado HTTP para confirmar la eliminación
             return response.HttpStatusCode == System.Net.HttpStatusCode.NoContent || response.HttpStatusCode == System.Net.HttpStatusCode.OK;
         }
+
+
+        // Método para subir un archivo a S3 usando el prefijo personal (S3Prefix) del usuario
+        public async Task<string> UploadFileToS3ForUser(User user, string originalFileName, Stream fileStream)
+        {
+            // Define el bucket (puedes también configurarlo en appsettings.json)
+            string bucketName = "mi-proyecto-hosting-bucket";
+
+            // Construir la clave usando el S3Prefix del usuario y el nombre original del archivo
+            string key = $"{user.S3Prefix}/{originalFileName}";
+
+            var putRequest = new PutObjectRequest
+            {
+                BucketName = bucketName,
+                Key = key,
+                InputStream = fileStream,
+                CannedACL = S3CannedACL.Private // O 'public-read' según tus necesidades
+            };
+
+            var response = await _s3Client.PutObjectAsync(putRequest);
+            // Puedes comprobar response.HttpStatusCode si deseas más validaciones
+            return key;
+        }
+
+
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+
     }
 }

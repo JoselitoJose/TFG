@@ -10,8 +10,9 @@ import { FileUploadComponent } from './features/files/file-upload.component';
 import { FileListComponent } from './features/files/file-list.component';
 import { AwsDashboardComponent } from './features/aws/aws-dashboard.component';
 import { AwsLaunchComponent } from './features/aws/aws-launch.component';
+import { RegisterComponent } from './features/auth/register.component';
 
-// Importa tus guardas (si las usas)
+// Importa las guardas 
 import { AuthGuard } from './core/auth.guard';
 
 const routes: Routes = [
@@ -22,6 +23,7 @@ const routes: Routes = [
   // Rutas de Usuarios
   { path: 'users', component: UserListComponent, canActivate: [AuthGuard] },
   { path: 'users/create', component: UserCreateComponent, canActivate: [AuthGuard] },
+  { path: 'register', component: RegisterComponent },
 
   // Rutas de Archivos
   { path: 'files', component: FileListComponent, canActivate: [AuthGuard] },

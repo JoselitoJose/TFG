@@ -6,6 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { HttpClientModule } from '@angular/common/http';
 import { AuthService } from './core/auth.service';
 
+
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -15,7 +17,7 @@ import { AuthService } from './core/auth.service';
     RouterLink,
     MatToolbarModule,
     MatButtonModule,
-    HttpClientModule  // Agrega HttpClientModule aquí
+    HttpClientModule  // Agregae HttpClientModule aquí
   ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']

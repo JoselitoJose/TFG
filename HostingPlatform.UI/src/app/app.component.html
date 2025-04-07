@@ -162,8 +162,6 @@
   .spacer {
     flex: 1 1 auto;
   }
-
-
 </style>
 
 <!--
@@ -281,8 +279,6 @@
 </main>
 
   -->
-
-
 <!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * -->
 <!-- * * * * * * * * * * * The content above * * * * * * * * * * * * -->
 <!-- * * * * * * * * * * is only a placeholder * * * * * * * * * * * -->
@@ -305,6 +301,19 @@
   <button mat-button routerLink="/aws/launch">Lanzar Instancia</button>
   <button mat-button (click)="logout()">Logout</button>
 </mat-toolbar>
+
+<mat-toolbar color="primary">
+  <span>HostingPlatform</span>
+  <span class="spacer"></span>
+  <!-- Si el usuario NO está logueado, muestra enlaces de login y register -->
+  <button mat-button *ngIf="!authService.isLoggedIn()" routerLink="/login">Login</button>
+  <button mat-button *ngIf="!authService.isLoggedIn()" routerLink="/register">Registro</button>
+  <!-- Si está logueado, muestra otros enlaces -->
+  <button mat-button *ngIf="authService.isLoggedIn()" routerLink="/dashboard">Dashboard</button>
+  <button mat-button *ngIf="authService.isLoggedIn()" (click)="logout()">Logout</button>
+</mat-toolbar>
+<router-outlet></router-outlet>
+
 
 <!-- Aquí se renderizan las rutas -->
 <router-outlet></router-outlet>

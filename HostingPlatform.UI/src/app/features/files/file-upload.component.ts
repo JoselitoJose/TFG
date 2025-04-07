@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { FileService } from '../../core/file.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -8,6 +8,10 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { AuthService } from '../../core/auth.service';
+
+
+
 
 
 @Component({
@@ -25,17 +29,21 @@ import { MatButtonModule } from '@angular/material/button';
   templateUrl: './file-upload.component.html',
   styleUrls: ['./file-upload.component.css']
 })
-export class FileUploadComponent {
-  uploadForm: FormGroup;
+export class FileUploadComponent implements OnInit {
+  uploadForm!: FormGroup;  // Declara sin inicializar
   selectedFile: File | null = null;
 
-  constructor(private fb: FormBuilder,
+  constructor(
+    private fb: FormBuilder,
     private fileService: FileService,
-    private snackBar: MatSnackBar) {
+    private authService: AuthService,
+    private snackBar: MatSnackBar
+  ) { }
+
+  ngOnInit(): void {
     this.uploadForm = this.fb.group({
-        userId: [1, Validators.required],  // Para pruebas, se usa userId = 1
-        hostingId: [null],
-        file: [null, Validators.required]
+      hostingId: [null],
+      file: [null, Validators.required]
     });
   }
 
@@ -49,12 +57,15 @@ export class FileUploadComponent {
   onSubmit() {
     if (this.uploadForm.invalid || !this.selectedFile) return;
 
+    const userId = this.authService.getCurrentUserId();
+    if (!userId) {
+      this.snackBar.open('Error: No hay usuario logueado', 'Cerrar', { duration: 3000 });
+      return;
+    }
+
     const formData = new FormData();
-    // dEBO TENER CUIDADO CON LOS NOMBRES DE REFERENCIA, QUE DEBEN ESCRIBIRSE IGUAL
-    formData.append('Bucket', 'mi-proyecto-hosting-bucket'); // Valor fijo que usas en el backend
-    formData.append('FileName', this.selectedFile.name);       // Usa el nombre original del archivo
-    formData.append('UserId', this.uploadForm.get('userId')?.value);
-    if (this.uploadForm.get('HostingId')?.value) {
+    formData.append('UserId', userId.toString());
+    if (this.uploadForm.get('hostingId')?.value) {
       formData.append('HostingId', this.uploadForm.get('hostingId')?.value);
     }
     formData.append('File', this.selectedFile);
@@ -70,5 +81,4 @@ export class FileUploadComponent {
       }
     });
   }
-
 }

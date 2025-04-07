@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace HostingPlatform.API.Models
+namespace HostingPlatform.API.AuthDTOs
 {
     public class LoginRequest
     {

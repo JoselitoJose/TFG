@@ -12,8 +12,13 @@ export class FileService {
 
   constructor(private http: HttpClient) { }
 
+  /*
   uploadFile(formData: FormData): Observable<any> {
     return this.http.post(`${this.apiUrl}/upload`, formData);
+  }
+  */
+  uploadFile(formData: FormData): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/Files/upload`, formData);
   }
 
   listFiles(userId: number, hostingId?: number): Observable<UserFile[]> {

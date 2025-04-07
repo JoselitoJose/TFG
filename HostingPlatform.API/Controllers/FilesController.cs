@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Threading.Tasks;
 
+
 namespace HostingPlatform.API.Controllers
 {
     [ApiController]
@@ -25,43 +26,43 @@ namespace HostingPlatform.API.Controllers
         }
 
 
+        /*
+            Obtener al usuario (vía UserId) para extraer su S3Prefix
+            Tomar el nombre original del archivo de request.File.FileName
+            Construir la clave en S3 con User.S3Prefix y el nombre original del archivo
+            Subir el archivo y guardar la referencia en la base de datos
+        */
 
-        
         // Endpoint para subir un archivo a S3 y registrar el archivo en la BD
         [HttpPost("upload")]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> UploadFile([FromForm] FileUploadRequest request)
         {
-            if (!ModelState.IsValid)
-            {
-                // Esto devuelve los errores de validación en el response body
-                return BadRequest(ModelState);
-            }
+            var user = await _context.Users.FindAsync(request.UserId);
+            if (user == null) return BadRequest("Usuario no encontrado");
 
             if (request.File == null || request.File.Length == 0)
             {
                 return BadRequest("No se proporcionó un archivo.");
             }
 
-            // Para que el usuario no tenga que especificar el bucket
-            string bucketName = "mi-proyecto-hosting-bucket";
-
-            // Opcional: Generar un key único (se puede incluir el UserId y la fecha)
-            var fileKey = $"{request.UserId}/{DateTime.UtcNow:yyyyMMddHHmmss}_{request.File.FileName}";
-
             try
             {
-                // Subir archivo a S3
-                var etag = await _awsService.UploadFileToS3Async(bucketName, fileKey, request.File.OpenReadStream());
+                // Usa el método que construye la key con el prefijo del usuario
+                var key = await _awsService.UploadFileToS3ForUser(
+                    user,
+                    request.File.FileName,
+                    request.File.OpenReadStream()
+                );
 
                 // Registrar el archivo en la base de datos
                 var userFile = new UserFile
                 {
-                    UserId = request.UserId,
+                    UserId = user.Id,
                     HostingId = request.HostingId,
                     FileName = request.File.FileName,
-                    FileKey = fileKey,
-                    S3Url = etag, // Puedes generar una URL firmada en el futuro si lo necesitas
+                    FileKey = key,
+                    S3Url = "", // O bien genera una URL firmada
                     UploadDate = DateTime.UtcNow
                 };
 

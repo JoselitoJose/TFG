@@ -47,6 +47,10 @@ namespace HostingPlatform.API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("S3Prefix")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("UserName")
                         .IsRequired()
                         .HasMaxLength(100)
