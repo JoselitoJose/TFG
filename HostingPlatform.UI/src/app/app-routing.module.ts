@@ -16,26 +16,26 @@ import { RegisterComponent } from './features/auth/register.component';
 import { AuthGuard } from './core/auth.guard';
 
 const routes: Routes = [
-  { path: '', redirectTo: '/dashboard', pathMatch: 'full', canActivate: [AuthGuard] },
+  // públicas
   { path: 'login', component: LoginComponent },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
-
-  // Rutas de Usuarios
-  { path: 'users', component: UserListComponent, canActivate: [AuthGuard] },
-  { path: 'users/create', component: UserCreateComponent, canActivate: [AuthGuard] },
   { path: 'register', component: RegisterComponent },
 
-  // Rutas de Archivos
+  // redirect raíz
+  { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
+
+  // protegidas
+  { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
+  { path: 'users', component: UserListComponent, canActivate: [AuthGuard] },
+  { path: 'users/create', component: UserCreateComponent, canActivate: [AuthGuard] },
   { path: 'files', component: FileListComponent, canActivate: [AuthGuard] },
   { path: 'files/upload', component: FileUploadComponent, canActivate: [AuthGuard] },
-
-  // Rutas de AWS
   { path: 'aws', component: AwsDashboardComponent, canActivate: [AuthGuard] },
   { path: 'aws/launch', component: AwsLaunchComponent, canActivate: [AuthGuard] },
 
-  // Cualquier otra ruta redirige al dashboard
+  // comodín
   { path: '**', redirectTo: '/dashboard' }
 ];
+
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],

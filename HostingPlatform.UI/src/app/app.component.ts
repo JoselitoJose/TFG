@@ -6,11 +6,15 @@ import { MatButtonModule } from '@angular/material/button';
 import { HttpClientModule } from '@angular/common/http';
 import { AuthService } from './core/auth.service';
 
-
-
 @Component({
   selector: 'app-root',
-  standalone: true,
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.css']       // o styles: []
+})
+/*
+@Component({
+  selector: 'app-root',
+ // standalone: true,
   imports: [
     CommonModule,
     RouterOutlet,
@@ -29,8 +33,9 @@ import { AuthService } from './core/auth.service';
     </mat-toolbar>
     <router-outlet></router-outlet>
   `,
-  styles: []*/
+  styles: []
 })
+*/
 export class AppComponent {
   constructor(public authService: AuthService) { }
 

@@ -2,55 +2,68 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { Observable, BehaviorSubject } from 'rxjs';
 
-@Injectable({
-  providedIn: 'root'
-})
+interface LoginResponse {
+  idToken: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  userId: number;
+  userName: string;
+  s3Prefix: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private tokenKey = 'authToken';
-  private loggedIn = new BehaviorSubject<boolean>(this.hasToken());
+  private readonly TOKEN_KEY = 'idToken';
+  private readonly USER_ID = 'userId';
+  private loggedIn$ = new BehaviorSubject<boolean>(!!this.getToken());
 
   constructor(private http: HttpClient, private router: Router) { }
 
-  private hasToken(): boolean {
-    return !!localStorage.getItem(this.tokenKey);
+  /** Registro */
+  register(data: { username: string; email: string; password: string }): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/Auth/register`, {
+      UserName: data.username,
+      Email: data.email,
+      Password: data.password
+    });
   }
 
-  isLoggedIn(): boolean {
-    return this.loggedIn.value;
-  }
-
-  // Simula el login. Cambia esta llamada al endpoint real cuando esté disponible.
-  login(credentials: { EmailOrUserName: string; Password: string }): Observable<any> {
-    const payload = {
-      EmailOrUserName: credentials.EmailOrUserName,
-      Password: credentials.Password
-    };
-    return this.http.post<{ token: string, userId: number }>(`${environment.apiUrl}/Auth/login`, payload)
+  /** Login */
+  login(credentials: { EmailOrUserName: string; Password: string }): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${environment.apiUrl}/Auth/login`, credentials)
       .pipe(
-        tap(response => {
-          localStorage.setItem(this.tokenKey, response.token);
-          localStorage.setItem('userId', response.userId.toString());
-          this.loggedIn.next(true);
+        tap(res => {
+          // antes res.token que estaba mal
+          localStorage.setItem(this.TOKEN_KEY, res.idToken);
+          localStorage.setItem(this.USER_ID, res.userId.toString());
+          this.loggedIn$.next(true);
         })
       );
   }
 
-  getCurrentUserId(): number {
-    return parseInt(localStorage.getItem('userId') || '0', 10);
+
+  /** Logout */
+  logout() {
+    localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.USER_ID);
+    this.loggedIn$.next(false);
+    this.router.navigate(['/login']);
   }
 
-
-
-
-  logout() {
-    localStorage.removeItem(this.tokenKey);
-    this.loggedIn.next(false);
+  isLoggedIn(): boolean {
+    return this.loggedIn$.value;
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.tokenKey);
+    return localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  getCurrentUserId(): number {
+    return Number(localStorage.getItem(this.USER_ID) || '0');
   }
 }
