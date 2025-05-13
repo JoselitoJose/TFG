@@ -1,0 +1,9 @@
+.auth-card {
+  max-width: 400px;
+  margin: 80px auto;
+}
+
+.actions {
+  margin-top: 16px;
+  text-align: right;
+}

@@ -1,9 +1,9 @@
-.login-container {
-  display: flex;
-  justify-content: center;
-  margin-top: 100px;
+.auth-card {
+  max-width: 400px;
+  margin: 80px auto;
 }
 
-.full-width {
-  width: 100%;
+.actions {
+  margin-top: 16px;
+  text-align: right;
 }

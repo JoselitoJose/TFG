@@ -1,0 +1,22 @@
+// src/styles.scss
+@import '@angular/material/theming';
+@include mat-core();
+
+// Paletas personalizadas
+$app-primary: mat-palette($mat-indigo);
+$app-accent: mat-palette($mat-orange, A200, A100, A400);
+$app-warn: mat-palette($mat-red);
+
+// Construir tema y aplicarlo
+$app-theme: mat-light-theme($app-primary, $app-accent, $app-warn);
+@include angular-material-theme($app-theme);
+
+// Fondo de la app
+$background-palette: map-get(map-get($app-theme, color), background);
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: Roboto, sans-serif;
+  background-color: map-get($background-palette, background);
+}

@@ -9,6 +9,7 @@ import { AwsDashboardComponent } from './features/aws/aws-dashboard.component';
 import { AwsLaunchComponent } from './features/aws/aws-launch.component';
 import { AuthGuard } from './core/auth.guard';
 import { RegisterComponent } from './features/auth/register.component';
+import { ArchivosComponent } from './features/files/archivos.component';
 
 export const appRoutes: Routes = [
   { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
@@ -19,7 +20,9 @@ export const appRoutes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'files/upload', component: FileUploadComponent, canActivate: [AuthGuard] },
   { path: 'files', component: FileListComponent, canActivate: [AuthGuard] },
+  { path: 'archivos', component: ArchivosComponent, canActivate: [AuthGuard] },
   { path: 'aws', component: AwsDashboardComponent, canActivate: [AuthGuard] },
   { path: 'aws/launch', component: AwsLaunchComponent, canActivate: [AuthGuard] },
   { path: '**', redirectTo: '/dashboard' }
 ];
+

@@ -1,10 +1,44 @@
-<div class="dashboard-container">
-  <mat-card>
-    <mat-card-title>Dashboard</mat-card-title>
-    <mat-card-content>
-      <p>Total Usuarios: {{ userCount }}</p>
-      <p>Total Archivos: {{ fileCount }}</p>
-      <p>Total Instancias AWS: {{ instances.length }}</p>
-    </mat-card-content>
-  </mat-card>
+<div class="grid-container">
+  <mat-grid-list cols="4" rowHeight="150px" gutterSize="16px" >
+    <mat-grid-tile *ngFor="let card of summaryCards"
+                   [colspan]="card.cols" [rowspan]="card.rows" @fadeIn>
+      <mat-card class="summary-card" [@fadeIn]>
+        <mat-card-content class="card-content">
+          <mat-icon class="card-icon">{{card.icon}}</mat-icon>
+          <div>
+            <h3>{{card.title}}</h3>
+            <h2>{{card.value}}</h2>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </mat-grid-tile>
+  </mat-grid-list>
+
+  <div class="charts">
+    <mat-card class="chart-card" [@fadeIn]>
+      <mat-card-header><mat-card-title>Tráfico Semanal</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <canvas baseChart
+                [datasets]="lineChartData"
+                [labels]="lineChartLabels"
+                [options]="chartOptions"
+                [legend]="chartLegend"
+                chartType="line">
+        </canvas>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="chart-card" [@fadeIn]>
+      <mat-card-header><mat-card-title>Nuevos Usuarios</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <canvas baseChart
+                [datasets]="barChartData"
+                [labels]="barChartLabels"
+                [options]="chartOptions"
+                [legend]="chartLegend"
+                chartType="bar">
+        </canvas>
+      </mat-card-content>
+    </mat-card>
+  </div>
 </div>

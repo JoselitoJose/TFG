@@ -1,59 +1,47 @@
+// src/app/features/dashboard/dashboard.component.ts
 import { Component, OnInit } from '@angular/core';
-import { UserService } from '../../core/user.service';
-import { AwsService } from '../../core/aws.service';
-import { FileService } from '../../core/file.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { trigger, transition, style, animate } from '@angular/animations';
+import { ChartOptions, ChartDataset } from 'chart.js';
 import { CommonModule } from '@angular/common';
+import { MatGridListModule } from '@angular/material/grid-list';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { NgChartsModule } from 'ng2-charts';
+
 
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatCardModule
-  ],
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.css']
+  styleUrls: ['./dashboard.component.css'],
+  animations: [
+    trigger('fadeIn', [
+      transition(':enter', [
+        style({ opacity: 0 }),
+        animate('400ms ease-out', style({ opacity: 1 }))
+      ])
+    ])
+  ]
 })
 export class DashboardComponent implements OnInit {
-  userCount: number = 0;
-  fileCount: number = 0;
-  instances: any[] = [];
+  summaryCards = [
+    { title: 'Servidores Activos', value: 8, icon: 'cloud_done', cols: 2, rows: 1 },
+    { title: 'Usuarios Registrados', value: 354, icon: 'group', cols: 1, rows: 1 },
+    { title: 'Archivos Subidos', value: 1200, icon: 'folder', cols: 1, rows: 1 },
+    { title: 'Instancias AWS', value: 5, icon: 'cloud_queue', cols: 2, rows: 1 }
+  ];
 
-  constructor(private userService: UserService,
-    private fileService: FileService,
-    private awsService: AwsService,
-    private snackBar: MatSnackBar) { }
+  lineChartData: ChartDataset<'line'>[] = [
+    { data: [65, 59, 80, 81, 56, 55, 40], label: 'Sesiones' }
+  ];
+  lineChartLabels: string[] = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-  ngOnInit(): void {
-    this.loadUsers();
-    this.loadFiles();
-    this.loadInstances();
-  }
+  barChartData: ChartDataset<'bar'>[] = [
+    { data: [28, 48, 40, 19, 86, 27, 90], label: 'Usuarios nuevos' }
+  ];
+  barChartLabels = this.lineChartLabels;
 
-  loadUsers() {
-    this.userService.getAllUsers().subscribe(users => {
-      this.userCount = users.length;
-    }, err => {
-      this.snackBar.open('Error al cargar usuarios', 'Cerrar', { duration: 3000 });
-    });
-  }
+  chartOptions: ChartOptions = { responsive: true };
+  chartLegend = true;
 
-  loadFiles() {
-    // Suponiendo userId = 1 para demo
-    this.fileService.listFiles(1).subscribe(files => {
-      this.fileCount = files.length;
-    }, err => {
-      this.snackBar.open('Error al cargar archivos', 'Cerrar', { duration: 3000 });
-    });
-  }
-
-  loadInstances() {
-    this.awsService.listInstances().subscribe((data: any) => {
-      this.instances = data.Instances || [];
-    }, err => {
-      this.snackBar.open('Error al cargar instancias AWS', 'Cerrar', { duration: 3000 });
-    });
-  }
+  ngOnInit(): void { }
 }

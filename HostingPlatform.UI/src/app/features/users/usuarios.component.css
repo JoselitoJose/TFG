@@ -1,0 +1,9 @@
+/* src/app/features/users/usuarios.component.css */
+
+.full-width-table {
+  width: 100%;
+}
+
+mat-card {
+  margin: 20px;
+}
