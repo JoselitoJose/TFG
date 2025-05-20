@@ -1,0 +1,177 @@
+/* styles.scss (global) */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Wrapper para todo el layout */
+.wrapper {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* sidebar.component.scss */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 261px;
+  height: 100%;
+  background: #1A237E;
+  // indigo oscuro color: #ecf0f1;
+  overflow: hidden;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.15);
+  .logo
+
+{
+  padding: 0.72rem 1rem;
+  background: darken(#2c3e50, 5%);
+  text-align: center;
+  .logo-image-small
+
+{
+  img
+
+{
+  width: 40px;
+  height: auto;
+}
+
+}
+
+.logo-normal {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #ecf0f1;
+  text-transform: uppercase;
+}
+
+}
+
+.sidebar-wrapper {
+  padding-top: 1rem;
+  ul .nav
+
+{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  li
+
+{
+  a
+
+{
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: #bdc3c7;
+  font-size: 0.95rem;
+  transition: all 0.2s;
+  i .nc-icon
+
+{
+  font-size: 1.3rem;
+  margin-right: 0.75rem;
+}
+
+}
+
+&:hover a,
+&.active a {
+  background: #34495e;
+  color: #ecf0f1;
+  text-decoration: none;
+}
+
+}
+}
+}
+}
+
+/* main-panel.component.scss o en global */
+.main-panel {
+  margin-left: 240px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  .navbar .notification
+
+{
+  background-color: #f96332;
+  color: #fff;
+  font-size: 0.7rem;
+  border-radius: 50%;
+  padding: 2px 6px;
+  margin-left: -10px;
+  position: relative;
+  top: -10px;
+}
+
+header.navbar {
+  flex: 0 0 auto;
+  z-index: 10;
+  background: #3F51B5;
+}
+
+main.content {
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding: 2rem 1.5rem;
+  background: #f4f5f7;
+}
+/* footer.component.scss */
+footer.footer {
+  flex: 0 0 auto;
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid #e1e1e1;
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #7f8c8d;
+  .links
+
+{
+  a
+
+{
+  margin: 0 0.5rem;
+  color: #2980b9;
+  text-decoration: none;
+  transition: color 0.2s;
+  &:hover
+
+{
+  color: darken(#2980b9, 10%);
+}
+
+}
+}
+}
+
+.footer {
+  position: fixed;
+  bottom: 25px;
+  left: 20px;
+  right: 0;
+  height: 50px;
+  background: #FFFFFF;
+  border-top: 1px solid #E0E0E0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555555;
+  font-size: 0.9rem;
+  z-index: 1000;
+}
+}

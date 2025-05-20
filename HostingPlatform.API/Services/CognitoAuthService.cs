@@ -2,6 +2,9 @@
 using Amazon.CognitoIdentityProvider;
 using Amazon.CognitoIdentityProvider.Model;
 using Microsoft.Extensions.Configuration;
+using Amazon.CognitoIdentityProvider.Model;
+
+
 
 namespace HostingPlatform.API.Services
 {
@@ -21,7 +24,8 @@ namespace HostingPlatform.API.Services
             _clientId = section.GetValue<string>("AppClientId")!;
         }
 
-        /// <summary> Registra en Cognito y confirma el usuario automáticamente. </summary>
+
+        ///   Registra en Cognito y confirma el usuario automáticamente.  
         public async Task SignUpAsync(string username, string email, string password)
         {
             await _cognitoClient.SignUpAsync(new SignUpRequest
@@ -42,7 +46,7 @@ namespace HostingPlatform.API.Services
             });
         }
 
-        /// <summary> Autentica en Cognito (ADMIN_NO_SRP_AUTH) y devuelve los tokens. </summary>
+        ///  Autentica en Cognito (ADMIN_NO_SRP_AUTH) y devuelve los tokens. 
         public async Task<AuthenticationResultType> LoginAsync(string userOrEmail, string password)
         {
             var req = new AdminInitiateAuthRequest
@@ -61,7 +65,7 @@ namespace HostingPlatform.API.Services
             return res.AuthenticationResult!;
         }
 
-        /// <summary> Refresca tokens usando el RefreshToken. </summary>
+        /// Refresca tokens usando el RefreshToken.  
         public async Task<AuthenticationResultType> RefreshAsync(string refreshToken)
         {
             var req = new AdminInitiateAuthRequest
@@ -78,5 +82,54 @@ namespace HostingPlatform.API.Services
             var res = await _cognitoClient.AdminInitiateAuthAsync(req);
             return res.AuthenticationResult!;
         }
+
+        public async Task<List<string>> GetUserGroupsAsync(string username)
+        {
+            var req = new AdminListGroupsForUserRequest
+            {
+                UserPoolId = _userPoolId,
+                Username = username
+            };
+            var resp = await _cognitoClient.AdminListGroupsForUserAsync(req);
+            return resp.Groups.Select(g => g.GroupName).ToList();
+        }
+
+
+        // --- Leer atributos de un usuario ---
+        public async Task<AdminGetUserResponse> AdminGetUserAsync(string username)
+        {
+            var req = new AdminGetUserRequest
+            {
+                UserPoolId = _userPoolId,
+                Username = username
+            };
+            return await _cognitoClient.AdminGetUserAsync(req);
+        }
+
+        // --- Actualizar atributos de un usuario ---
+        public async Task AdminUpdateUserAttributesAsync(string username, List<AttributeType> attributes)
+        {
+            var req = new AdminUpdateUserAttributesRequest
+            {
+                UserPoolId = _userPoolId,
+                Username = username,
+                UserAttributes = attributes
+            };
+            await _cognitoClient.AdminUpdateUserAttributesAsync(req);
+        }
+
+        public async Task<List<string>> ListUserGroupsAsync(string username)
+        {
+            var req = new AdminListGroupsForUserRequest
+            {
+                UserPoolId = _userPoolId,
+                Username = username
+            };
+            var res = await _cognitoClient.AdminListGroupsForUserAsync(req);
+            // devuelve solo los nombres de grupo
+            return res.Groups.Select(g => g.GroupName).ToList();
+        }
+
     }
 }
+

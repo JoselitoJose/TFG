@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { HttpClientModule } from '@angular/common/http';
 import { AuthService } from './core/auth.service';
 import { trigger, transition, style, animate, query, group } from '@angular/animations';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -25,7 +26,11 @@ import { trigger, transition, style, animate, query, group } from '@angular/anim
 })
 
 export class AppComponent {
-  constructor(public authService: AuthService) { }
+  loggedIn$: Observable<boolean>;
+  constructor(public authService: AuthService) { 
+    this.loggedIn$ = this.authService.getLoggedInObs();
+  }
+
   prepareRoute(outlet: RouterOutlet) {
     return outlet?.activatedRouteData?.['animation'];
   }

@@ -1,22 +1,49 @@
-// src/styles.scss
-@import '@angular/material/theming';
-@include mat-core();
+@import "~@angular/material/prebuilt-themes/indigo-pink.css";
+/* luego tus imports de Bootstrap y Paper Dashboard */
+@import "~bootstrap/scss/bootstrap";
+@import "assets/scss/paper-dashboard/_variables.scss";
+@import "assets/scss/paper-dashboard/_mixins.scss";
+/* etc según la plantilla */
 
-// Paletas personalizadas
-$app-primary: mat-palette($mat-indigo);
-$app-accent: mat-palette($mat-orange, A200, A100, A400);
-$app-warn: mat-palette($mat-red);
 
-// Construir tema y aplicarlo
-$app-theme: mat-light-theme($app-primary, $app-accent, $app-warn);
-@include angular-material-theme($app-theme);
+@import '~assets/scss/paper-dashboard.scss';
 
-// Fondo de la app
-$background-palette: map-get(map-get($app-theme, color), background);
 
-html, body {
+/* Colores base */
+:root {
+  --pd-primary: #f96332; /* naranja */
+  --pd-info: #1abc9c; /* verde agua */
+  --pd-success: #18ce0f; /* verde */
+  --pd-warning: #ff9900; /* amarillo */
+  --pd-danger: #f5365c; /* rojo */
+  /* Sidebar */
+  --pd-sidebar-bg: #2c3e50;
+  --pd-sidebar-text: rgba(255,255,255,0.8);
+  --pd-sidebar-active-bg: rgba(255,255,255,0.2);
+  --pd-sidebar-active: #ffffff;
+  /* Fondo general */
+  --pd-bg-light: #f8f9fa;
+  --pd-card-bg: #ffffff;
+}
+
+body {
+  background-color: var(--pd-bg-light);
+  color: #3C4858;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  overflow: hidden;
+}
+
+
+/* Estilos globales personalizados */
+//, body
+html {
   height: 100%;
   margin: 0;
-  font-family: Roboto, sans-serif;
-  background-color: map-get($background-palette, background);
+  font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  background-color: #f4f3ef;
+  overflow: hidden;
 }
+
+/* Aquí puedes importar tus SCSS de variables o overrides de la plantilla */
+/* Contenedor general: sidebar + main-panel */
+

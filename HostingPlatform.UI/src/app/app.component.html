@@ -1,5 +1,13 @@
-<app-nav></app-nav>
+<ng-container *ngIf="loggedIn$ | async; else publicContent">
+  <div class="wrapper">
+    <app-sidebar class="sidebar"></app-sidebar>
+    
+  <router-outlet></router-outlet>
 
-<main [@routeAnimations]="prepareRoute(outlet)">
-  <router-outlet #outlet="outlet"></router-outlet>
-</main>
+  </div>
+</ng-container>
+
+<ng-template #publicContent>
+  <!-- Si no estás logueado, solo muestro el outlet (ej: login/register) -->
+  <router-outlet></router-outlet>
+</ng-template>

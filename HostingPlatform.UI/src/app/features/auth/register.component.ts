@@ -1,64 +1,37 @@
-// src/app/features/auth/register.component.ts
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-register',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormsModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatSnackBarModule
-  ],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.css']
 })
-export class RegisterComponent implements OnInit {
-  registerForm!: FormGroup;
+export class RegisterComponent {
+  username: string = '';
+  email: string = '';
+  password: string = '';
+  errorMessage: string = '';
+  successMessage: string = '';
 
-  constructor(
-    private fb: FormBuilder,
-    private auth: AuthService,
-    private router: Router,
-    private snackBar: MatSnackBar
-  ) { }
+  constructor(private authService: AuthService, private router: Router) { }
 
-  ngOnInit() {
-    this.registerForm = this.fb.group({
-      username: ['', Validators.required],
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', Validators.required]
-    });
-  }
-
-  onSubmit() {
-    if (this.registerForm.invalid) return;
-
-    const { username, email, password } = this.registerForm.value;
-    this.auth.register({ username, email, password }).subscribe({
+  onRegister(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    const data = { username: this.username, email: this.email, password: this.password };
+    this.authService.register(data).subscribe({
       next: () => {
-        this.snackBar.open('Usuario registrado con éxito', 'Cerrar', { duration: 3000 });
-        this.router.navigate(['/login']);
+        // Registro exitoso -> mostrar mensaje y redirigir a login
+        this.successMessage = 'Registro completado con éxito. Ahora puedes iniciar sesión.';
+        // Espera un momento y navega al login
+        setTimeout(() => {
+          this.router.navigate(['/login']);
+        }, 1500);
       },
-      error: err => {
-        this.snackBar.open(
-          'Error al registrar usuario: ' + (err.error || 'error desconocido'),
-          'Cerrar',
-          { duration: 3000 }
-        );
+      error: (err) => {
+        console.error('Error en registro', err);
+        this.errorMessage = 'No se pudo completar el registro. Verifica los datos e inténtalo de nuevo.';
       }
     });
   }

@@ -1,40 +1,5 @@
-.grid-container {
-  display: flex;
-  flex-direction: column;
-}
 
-.summary-card {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  border: 1px solid #e0e0e0;
+/* Tamaño del ícono en las tarjetas de estadísticas */
+.icon-big i {
+  font-size: 2em;
 }
-
-.card-content {
-  display: flex;
-  align-items: center;
-}
-
-.card-icon {
-  font-size: 40px;
-  margin-right: 16px;
-  color: #3f51b5;
-}
-
-.charts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.chart-card {
-  flex: 1 1 45%;
-  min-width: 300px;
-}
-
-  .chart-card canvas {
-    width: 100% !important;
-    height: 200px !important;
-  }

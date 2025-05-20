@@ -1,0 +1,147 @@
+<div class="wrapper">
+
+  <!-- ======================================================
+       SIDEBAR
+       ====================================================== -->
+  <aside class="sidebar" data-color="white" data-active-color="danger">
+    <div class="logo">
+      <a routerLink="/" class="simple-text logo-mini">
+        <div class="logo-image-small">
+          <img src="assets/img/favicon.png" alt="logo">
+        </div>
+      </a>
+      <a routerLink="/" class="simple-text logo-normal">
+        Hosting TFG
+      </a>
+    </div>
+
+    <nav class="sidebar-wrapper">
+      <ul class="nav">
+        <li *ngFor="let item of menuItems"
+            [ngClass]="{ 'active': isActive(item.path) }">
+          <a [routerLink]="item.path">
+            <i class="nc-icon {{ item.icon }}"></i>
+            <p>{{ item.title }}</p>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </aside>
+
+
+  <!-- ======================================================
+       MAIN PANEL
+       ====================================================== -->
+  <div class="main-panel">
+
+    <!-- ========== HEADER / NAVBAR ========== -->
+    <header class="navbar navbar-expand-lg navbar-transparent navbar-absolute fixed-top">
+      <div class="container-fluid">
+
+        <!-- Toggle sidebar (mobile) -->
+        <button class="navbar-toggler navbar-toggle" type="button" data-toggle="collapse"
+                data-target="#navigation" aria-controls="navigation-index"
+                aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-bar navbar-kebab"></span>
+          <span class="navbar-toggler-bar navbar-kebab"></span>
+          <span class="navbar-toggler-bar navbar-kebab"></span>
+        </button>
+
+        <!-- Breadcrumb / Page Title -->
+        <div class="navbar-wrapper">
+          <a class="navbar-brand">{{ activeRoute | slice:1 }}</a>
+        </div>
+
+        <!-- Search Form -->
+        <form class="form-inline ml-auto" (submit)="onSearch(); $event.preventDefault()">
+          <div class="input-group no-border">
+            <input type="text"
+                   class="form-control"
+                   placeholder="Search..."
+                   [(ngModel)]="searchQuery"
+                   name="searchQuery">
+            <div class="input-group-append">
+              <button class="btn btn-default btn-link btn-icon" type="button" (click)="onSearch()">
+                <i class="nc-icon nc-zoom-split"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Right-side icons -->
+        <ul class="navbar-nav">
+          <!-- Grid Toggle -->
+          <li class="nav-item">
+            <a class="nav-link btn-rotate" href="javascript:void(0)" (click)="onToggleGrid()">
+              <i class="nc-icon nc-layout-11"></i>
+            </a>
+          </li>
+
+          <!-- Notifications -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle"
+               id="notificationsDropdown"
+               data-toggle="dropdown"
+               aria-haspopup="true"
+               aria-expanded="false">
+              <i class="nc-icon nc-bell-55"></i>
+              <span class="notification">{{ notifications.length }}</span>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="notificationsDropdown">
+              <a *ngFor="let note of notifications; let i = index"
+                 class="dropdown-item"
+                 href="javascript:void(0)"
+                 (click)="viewNotification(i)">
+                {{ note }}
+              </a>
+              <div *ngIf="notifications.length === 0"
+                   class="dropdown-item text-muted">
+                No new notifications
+              </div>
+            </div>
+          </li>
+
+          <!-- User Menu -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle"
+               id="userDropdown"
+               data-toggle="dropdown"
+               aria-haspopup="true"
+               aria-expanded="false">
+              <i class="nc-icon nc-single-02"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
+              <a class="dropdown-item" (click)="goToProfile()">Perfil</a>
+              <a class="dropdown-item" (click)="onOpenSettings()">Ajustes</a>
+              <div class="dropdown-divider"></div>
+              <a class="dropdown-item" (click)="logout()">Salir</a>
+            </div>
+          </li>
+        </ul>
+
+      </div>
+    </header>
+
+
+    <!-- ========== CONTENT ========== -->
+    <main class="content">
+      <div class="container-fluid">
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="footer">
+      <div class="container-fluid">
+        <div>© {{ currentYear }} - Hosting TFG</div>
+        <div class="links">
+          <a href="#">Términos</a> ·
+          <a href="#">Privacidad</a> ·
+          <a href="#">Soporte</a>
+        </div>
+      </div>
+    </footer>
+
+
+  </div>
+</div>

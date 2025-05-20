@@ -1,9 +1,8 @@
-.auth-card {
-  max-width: 400px;
-  margin: 80px auto;
+/* Estilos adicionales para centrar el card de login verticalmente*/
+body, html {
+  height: 100%;
 }
 
-.actions {
-  margin-top: 16px;
-  text-align: right;
+.card {
+  margin-top: 50px;
 }

@@ -7,6 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="src\assets\paper-dashboard\**" />
+    <Content Remove="src\assets\paper-dashboard\**" />
+    <EmbeddedResource Remove="src\assets\paper-dashboard\**" />
+    <None Remove="src\assets\paper-dashboard\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 

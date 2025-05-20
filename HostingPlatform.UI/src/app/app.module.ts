@@ -1,114 +1,105 @@
 // src/app/app.module.ts
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
+// Routing
 import { AppRoutingModule } from './app-routing.module';
-import { AppComponent } from './app.component';
 
-// Core
+// Root component & layout
+import { AppComponent } from './app.component';
+//import { NavComponent } from './layout/nav/nav.component';
+
+// Services & guards
 import { AuthService } from './core/auth.service';
 import { AuthGuard } from './core/auth.guard';
+import { AdminGuard } from './core/admin.guard';
 import { TokenInterceptor } from './core/token-interceptor.service';
 
-// Layout (no-standalone)
-import { NavComponent } from './layout/nav/nav.component';
+// Angular Material (opcional, si en tu proyecto lo usas)
+import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatCardModule } from '@angular/material/card';
+import { MatGridListModule } from '@angular/material/grid-list';
+import { MatTableModule } from '@angular/material/table';
+import { MatSortModule } from '@angular/material/sort';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 
-// Non-standalone (ahora sin standalone: true)
-import { DashboardComponent } from './features/dashboard/dashboard.component';
+// ng2-charts
+import { NgChartsModule, NgChartsConfiguration } from 'ng2-charts';
 
-// Standalone feature components
+// Bootstrap / Paper Dashboard (si usas ng-bootstrap)
+import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
+
+// Feature components
 import { LoginComponent } from './features/auth/login.component';
 import { RegisterComponent } from './features/auth/register.component';
-import { UserListComponent } from './features/users/user-list.component';
-import { UserCreateComponent } from './features/users/user-create.component';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { FileListComponent } from './features/files/file-list.component';
 import { FileUploadComponent } from './features/files/file-upload.component';
 import { AwsDashboardComponent } from './features/aws/aws-dashboard.component';
 import { AwsLaunchComponent } from './features/aws/aws-launch.component';
-import { ArchivosComponent } from './features/files/archivos.component';
-import { AwsComponent } from './features/aws/aws.component';
+import { AwsService } from './core/aws.service';
+import { UserListComponent } from './features/users/user-list.component';
+import { UserCreateComponent } from './features/users/user-create.component';
+//import { NavbarComponent } from './layout/navbar/navbar.component';
+import { SidebarComponent } from './layout/mainPanel/mainPanel.component';
+//import { FooterComponent } from './layout/footer/footer.component';
+import { AdminDashboardComponent } from './features/admin/admin.component';
 
-
-
-
-
-// Angular Material
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule } from '@angular/material/list';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatGridListModule } from '@angular/material/grid-list';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatSortModule } from '@angular/material/sort';
-
-
-// Charts
-import { NgChartsConfiguration, NgChartsModule } from 'ng2-charts';
-import { UsuariosComponent } from './features/users/usuarios.component';
 
 @NgModule({
   declarations: [
-    // Sólo los NO-standalone
     AppComponent,
-    NavComponent,
+    AdminDashboardComponent, 
+    //NavComponent,
+    LoginComponent,
+    RegisterComponent,
     DashboardComponent,
-    UsuariosComponent,
-    AwsComponent,
-    ArchivosComponent
+    FileListComponent,
+    AwsDashboardComponent,
+    AwsLaunchComponent,
+    SidebarComponent,
+    UserListComponent,
+    UserCreateComponent
   ],
   imports: [
+    FileUploadComponent,
+
     BrowserModule,
     BrowserAnimationsModule,
     HttpClientModule,
     FormsModule,
     ReactiveFormsModule,
     AppRoutingModule,
+    MatSnackBarModule,
+    NgChartsModule,
+    NgbModule,
 
-    // Angular Material
+    /* Material */
     MatToolbarModule,
     MatButtonModule,
     MatIconModule,
-    MatSidenavModule,
-    MatListModule,
-    MatMenuModule,
-    MatSnackBarModule,
-    MatGridListModule,
     MatCardModule,
+    MatGridListModule,
+    MatTableModule,
+    MatSortModule,
+    MatPaginatorModule,
     MatFormFieldModule,
     MatInputModule,
-      // Tabla, paginación y orden
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-
-    // Charts
-    NgChartsModule,
-
-    // Standalone feature components
-    LoginComponent,
-    RegisterComponent,
-    UserListComponent,
-    UserCreateComponent,
-    FileListComponent,
-    FileUploadComponent,
-    AwsDashboardComponent,
-    AwsLaunchComponent
-
   ],
   providers: [
     AuthService,
     AuthGuard,
+    AdminGuard,
     { provide: HTTP_INTERCEPTORS, useClass: TokenInterceptor, multi: true },
+    // configuración de ng2-charts (colores automáticos)
     { provide: NgChartsConfiguration, useValue: { generateColors: true } }
   ],
   bootstrap: [AppComponent]

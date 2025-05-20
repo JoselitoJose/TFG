@@ -1,0 +1,23 @@
+.content {
+  padding: 10px;
+}
+
+.card-user .image img {
+  width: 100%;
+  height:100%;
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+}
+
+.card-user .avatar {
+  
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  margin: -40px auto 0;
+}
+
+.button-container .row h5 {
+  margin: 0;
+  font-weight: bold;
+}

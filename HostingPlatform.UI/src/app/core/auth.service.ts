@@ -4,6 +4,9 @@ import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { User } from '../models/user.model';
+import { ProfileResponse, UpdateProfileRequest } from '../models/profile.model';
+import jwt_decode from 'jwt-decode';
 
 interface LoginResponse {
   idToken: string;
@@ -13,13 +16,23 @@ interface LoginResponse {
   userId: number;
   userName: string;
   s3Prefix: string;
+  isAdmin: boolean;
 }
+
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private isAdminSubject = new BehaviorSubject<boolean>(false);
+  public isAdmin$: Observable<boolean> = this.isAdminSubject.asObservable();
+
   private readonly TOKEN_KEY = 'idToken';
   private readonly USER_ID = 'userId';
   private loggedIn$ = new BehaviorSubject<boolean>(!!this.getToken());
+
+  private _currentUser: User | null = null;
+  get currentUser(): User | null {
+    return this._currentUser;
+  }
 
   constructor(private http: HttpClient, private router: Router) { }
 
@@ -41,9 +54,69 @@ export class AuthService {
           // antes res.token que estaba mal
           localStorage.setItem(this.TOKEN_KEY, res.idToken);
           localStorage.setItem(this.USER_ID, res.userId.toString());
+
+          // guardamos flag de admin
+          localStorage.setItem('isAdmin', JSON.stringify(res.isAdmin));
+          this.isAdminSubject.next(res.isAdmin)
+
           this.loggedIn$.next(true);
         })
       );
+  }
+
+
+  public isAdmin(): boolean {
+    return this.isAdminSubject.value
+      || JSON.parse(localStorage.getItem('isAdmin') || 'false');
+  }
+
+  /*
+  isAdmin(): boolean {
+    const token = this.getToken();            // asegúrate de tener getToken()
+    if (!token) return false;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.role === 'admin';
+    } catch {
+      return false;
+    }
+  }*/
+
+  //exponer el estado de login como observable para alternar la vista del layout
+  getLoggedInObs(): Observable<boolean> {
+    return this.loggedIn$.asObservable();
+  }
+
+
+
+
+  loadProfile(): Observable<ProfileResponse> {
+    return this.http.get<ProfileResponse>('/api/auth/profile').pipe(
+      tap(p => {
+        this._currentUser = {
+          id: p.userId,
+          userName: p.userName,
+          email: p.email,
+          // …
+          groups: p.groups    // <<< aquí cargamos los grupos
+        };
+      })
+    );
+  }
+
+  /*
+  isAdmin(): boolean {
+    return this._currentUser?.groups?.includes('Admins') ?? false;
+  }*/
+
+
+  /** PERFIL **/
+  getProfile(): Observable<ProfileResponse> {
+    return this.http.get<ProfileResponse>(`${environment.apiUrl}/Auth/profile`);
+  }
+
+  updateProfile(data: UpdateProfileRequest): Observable<void> {
+    return this.http.put<void>(`${environment.apiUrl}/Auth/profile`, data);
   }
 
 

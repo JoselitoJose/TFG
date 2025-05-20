@@ -1,9 +1,28 @@
-.file-upload-container {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
+/* Centra el contenido y da un poco de espacio superior */
+.content {
+  padding-top: 30px;
 }
 
-.full-width {
-  width: 100%;
+/* Ajusta la tarjeta para que no sea tan ancha */
+.card-user {
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Botón de selección grande y a todo ancho */
+.btn-lg.btn-block {
+  padding: 12px 20px;
+  font-size: 1.1rem;
+}
+
+/* Texto del fichero seleccionado */
+.selected-file {
+  margin: 15px 0;
+  font-size: 0.95rem;
+  color: #555;
+}
+
+/* Botón de subir con un poco de margen */
+.text-right button {
+  min-width: 160px;
 }

@@ -36,6 +36,7 @@ builder.Services.AddScoped<UserFileRepository>();
 builder.Services.AddSingleton<AwsService>();
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<CognitoAuthService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

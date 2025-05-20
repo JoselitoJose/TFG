@@ -6,6 +6,7 @@ import { MatSort } from '@angular/material/sort';
 import { AwsService } from '../../core/aws.service';
 import { AwsInstance } from '../../models/instance.model';
 
+
 @Component({
   selector: 'app-aws',
   templateUrl: './aws.component.html',

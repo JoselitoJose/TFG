@@ -1,85 +1,55 @@
-import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
-import { AwsService } from '../../core/aws.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { AwsInstance } from '../../models/instance.model';
+// src/app/features/aws/aws-dashboard.component.ts
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { CommonModule } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
-import { MatPaginatorModule } from '@angular/material/paginator';
-import { MatSortModule } from '@angular/material/sort';
-import { MatButtonModule } from '@angular/material/button';
+import { AwsService } from '../../core/aws.service';
+
+export interface AwsInstanceRow {
+  InstanceId: string;
+  InstanceType: string;
+  State: { Name: string };
+}
 
 @Component({
   selector: 'app-aws-dashboard',
-  standalone: true,
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatButtonModule
-  ],
   templateUrl: './aws-dashboard.component.html',
   styleUrls: ['./aws-dashboard.component.css']
 })
-export class AwsDashboardComponent implements OnInit, AfterViewInit {
+export class AwsDashboardComponent implements OnInit {
   displayedColumns: string[] = ['InstanceId', 'InstanceType', 'State', 'actions'];
-  dataSource = new MatTableDataSource<AwsInstance>([]);
+  dataSource = new MatTableDataSource<AwsInstanceRow>();
+
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  constructor(
-    private awsService: AwsService,
-    private snackBar: MatSnackBar
-  ) { }
+  constructor(private awsService: AwsService) { }
 
   ngOnInit(): void {
     this.loadInstances();
   }
 
-  ngAfterViewInit() {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-  }
+  loadInstances(): void {
+    this.awsService.listInstances().subscribe((res: any) => {
+     
+      const rows: AwsInstanceRow[] = (res.Instances ?? []).map((i: any) => ({
+        InstanceId: i.InstanceId,
+        InstanceType: i.InstanceType,
+        State: i.State
+      }));
 
-  private loadInstances(): void {
-    this.awsService.listInstances().subscribe({
-      next: data => {
-        this.dataSource.data = data.Instances || [];
-      },
-      error: () => {
-        this.snackBar.open('Error al cargar instancias', 'Cerrar', { duration: 3000 });
-      }
+
+      this.dataSource.data = rows;
+      this.dataSource.paginator = this.paginator;
+      this.dataSource.sort = this.sort;
     });
   }
 
   stopInstance(id: string): void {
-    if (!confirm('¿Detener esta instancia?')) return;
-    this.awsService.stopInstance(id).subscribe({
-      next: () => {
-        this.snackBar.open('Instancia detenida', 'Cerrar', { duration: 3000 });
-        this.loadInstances();
-      },
-      error: () => {
-        this.snackBar.open('Error al detener la instancia', 'Cerrar', { duration: 3000 });
-      }
-    });
+    this.awsService.stopInstance(id).subscribe(() => this.loadInstances());
   }
 
   terminateInstance(id: string): void {
-    if (!confirm('¿Terminar esta instancia?')) return;
-    this.awsService.terminateInstance(id).subscribe({
-      next: () => {
-        this.snackBar.open('Instancia terminada', 'Cerrar', { duration: 3000 });
-        this.loadInstances();
-      },
-      error: () => {
-        this.snackBar.open('Error al terminar la instancia', 'Cerrar', { duration: 3000 });
-      }
-    });
+    this.awsService.terminateInstance(id).subscribe(() => this.loadInstances());
   }
 }

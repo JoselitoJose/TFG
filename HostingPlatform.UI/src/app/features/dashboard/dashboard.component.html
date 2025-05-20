@@ -1,44 +1,103 @@
-<div class="grid-container">
-  <mat-grid-list cols="4" rowHeight="150px" gutterSize="16px" >
-    <mat-grid-tile *ngFor="let card of summaryCards"
-                   [colspan]="card.cols" [rowspan]="card.rows" @fadeIn>
-      <mat-card class="summary-card" [@fadeIn]>
-        <mat-card-content class="card-content">
-          <mat-icon class="card-icon">{{card.icon}}</mat-icon>
-          <div>
-            <h3>{{card.title}}</h3>
-            <h2>{{card.value}}</h2>
+<div class="container-fluid">
+  <!-- Fila de tarjetas de métricas -->
+  <div class="row">
+    <div class="col-lg-4 col-md-6">
+      <div class="card card-stats">
+        <div class="card-body ">
+          <div class="row">
+            <div class="col-5 col-md-4">
+              <div class="icon-big text-center text-warning">
+                <i class="nc-icon nc-cloud-upload-94"></i>
+              </div>
+            </div>
+            <div class="col-7 col-md-8">
+              <div class="numbers">
+                <p class="card-category">Instancias Activas</p>
+                <h4 class="card-title">{{ runningInstances }}</h4>
+              </div>
+            </div>
           </div>
-        </mat-card-content>
-      </mat-card>
-    </mat-grid-tile>
-  </mat-grid-list>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+      <div class="card card-stats">
+        <div class="card-body ">
+          <div class="row">
+            <div class="col-5 col-md-4">
+              <div class="icon-big text-center text-success">
+                <i class="nc-icon nc-chart-pie-35"></i>
+              </div>
+            </div>
+            <div class="col-7 col-md-8">
+              <div class="numbers">
+                <p class="card-category">Total Instancias</p>
+                <h4 class="card-title">{{ totalInstances }}</h4>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+      <div class="card card-stats">
+        <div class="card-body ">
+          <div class="row">
+            <div class="col-5 col-md-4">
+              <div class="icon-big text-center text-danger">
+                <i class="nc-icon nc-simple-remove"></i>
+              </div>
+            </div>
+            <div class="col-7 col-md-8">
+              <div class="numbers">
+                <p class="card-category">Instancias Detenidas</p>
+                <h4 class="card-title">{{ stoppedInstances }}</h4>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <div class="charts">
-    <mat-card class="chart-card" [@fadeIn]>
-      <mat-card-header><mat-card-title>Tráfico Semanal</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <canvas baseChart
-                [datasets]="lineChartData"
-                [labels]="lineChartLabels"
-                [options]="chartOptions"
-                [legend]="chartLegend"
-                chartType="line">
-        </canvas>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card class="chart-card" [@fadeIn]>
-      <mat-card-header><mat-card-title>Nuevos Usuarios</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <canvas baseChart
-                [datasets]="barChartData"
-                [labels]="barChartLabels"
-                [options]="chartOptions"
-                [legend]="chartLegend"
-                chartType="bar">
-        </canvas>
-      </mat-card-content>
-    </mat-card>
+  <!-- Fila: Actividad de archivos (izquierda) y gráfico de usuarios (derecha) -->
+  <div class="row">
+    <!-- Panel de actividad de archivos -->
+    <div class="col-lg-6">
+      <div class="card ">
+        <div class="card-header">
+          <h5 class="card-title">Actividad de Archivos Recientes</h5>
+          <p class="card-category">Últimos archivos subidos</p>
+        </div>
+        <div class="card-body table-responsive">
+          <table class="table table-hover">
+            <thead class="text-primary">
+              <tr><th>ID</th><th>Nombre de Archivo</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let file of recentFiles">
+                <td>{{ file.id }}</td>
+                <td>{{ file.fileName || 'Archivo ' + file.id }}</td>
+              </tr>
+              <tr *ngIf="recentFiles.length === 0">
+                <td colspan="2">No hay archivos recientes.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- Gráfico de nuevos usuarios -->
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="card-title">Nuevos Usuarios</h5>
+          <p class="card-category">Registro de usuarios en los últimos meses</p>
+        </div>
+        <div class="card-body">
+          <canvas id="userChart" width="400" height="150"></canvas>
+        </div>
+      </div>
+    </div>
   </div>
 </div>

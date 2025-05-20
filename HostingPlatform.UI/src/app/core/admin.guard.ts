@@ -5,16 +5,11 @@ import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class AdminGuard implements CanActivate {
-  constructor(
-    private authService: AuthService,
-    private router: Router
-  ) { }
+  constructor(private auth: AuthService, private router: Router) { }
 
   canActivate(): boolean {
-    if (this.authService.isLoggedIn() && this.authService.isAdmin()) {
-      return true;
-    }
-    // No es admin → le enviamos al Dashboard
+    if (this.auth.isAdmin()) return true;
+    // no es admin → lo mandamos al dashboard normal
     this.router.navigate(['/dashboard']);
     return false;
   }

@@ -1,0 +1,43 @@
+<mat-grid-list cols="4" rowHeight="150px" gutterSize="16px">
+  <mat-grid-tile *ngFor="let card of summaryCards" [colspan]="card.cols" [rowspan]="card.rows">
+    <mat-card class="summary-card">
+      <mat-card-content>
+        <mat-icon class="card-icon">{{ card.icon }}</mat-icon>
+        <div class="card-info">
+          <h3>{{ card.value }}</h3>
+          <p>{{ card.title }}</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </mat-grid-tile>
+</mat-grid-list>
+
+<mat-card class="chart-card">
+  <mat-card-header>
+    <mat-card-title>Visitas Semanales</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <canvas baseChart
+            [datasets]="lineChartData"
+            [labels]="lineChartLabels"
+            [options]="chartOptions"
+            [legend]="chartLegend"
+            chartType="line">
+    </canvas>
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="chart-card">
+  <mat-card-header>
+    <mat-card-title>Nuevos Usuarios</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <canvas baseChart
+            [datasets]="barChartData"
+            [labels]="barChartLabels"
+            [options]="chartOptions"
+            [legend]="chartLegend"
+            chartType="bar">
+    </canvas>
+  </mat-card-content>
+</mat-card>

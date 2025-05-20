@@ -1,9 +1,48 @@
-<div class="file-upload-container">
-  <mat-card>
-    <mat-card-title>Subir Archivo</mat-card-title>
-    <mat-card-content>
-      <input type="file" name="File" (change)="onFileChange($event)" />
-      <button mat-raised-button color="primary" (click)="onSubmit()">Subir Archivo</button>
-    </mat-card-content>
-  </mat-card>
+<div class="content">
+  <div class="row">
+    <div class="col-md-6 ml-auto mr-auto">
+      <div class="card card-user">
+        <!-- HEADER -->
+        <div class="card-header">
+          <h4 class="card-title">Subir Archivo</h4>
+          <p class="card-category">Selecciona un archivo para subirlo</p>
+        </div>
+        <!-- BODY -->
+        <div class="card-body">
+          <form [formGroup]="uploadForm" (ngSubmit)="onSubmit()">
+
+            <!-- BOTÓN SELECCIONAR FICHERO -->
+            <div class="form-group">
+              <label for="fileInput" class="btn btn-info btn-block btn-lg">
+                <i class="nc-icon nc-cloud-upload-94"></i>
+                Seleccionar Archivo
+              </label>
+              <input type="file"
+                     id="fileInput"
+                     (change)="onFileChange($event)"
+                     class="d-none" />
+            </div>
+
+            <!-- NOMBRE DEL FICHERO SELECCIONADO -->
+            <p *ngIf="selectedFile" class="selected-file">
+              <strong>Archivo:</strong> {{ selectedFile.name }}
+            </p>
+
+            <!-- BOTÓN SUBIR -->
+            <div class="text-right">
+              <button mat-raised-button
+                      color="primary"
+                      type="submit"
+                      class="btn-fill"
+                      [disabled]="!selectedFile || uploadForm.invalid">
+                <i class="nc-icon nc-cloud-upload-94"></i>
+                Subir Archivo
+              </button>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
