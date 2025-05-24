@@ -17,6 +17,7 @@ import { AuthService } from './core/auth.service';
 import { AuthGuard } from './core/auth.guard';
 import { AdminGuard } from './core/admin.guard';
 import { TokenInterceptor } from './core/token-interceptor.service';
+import { FolderDepthPipe } from './core/folder-depth.pipe'; 
 
 // Angular Material (opcional, si en tu proyecto lo usas)
 import { MatSnackBarModule } from '@angular/material/snack-bar';
@@ -67,6 +68,7 @@ import { AdminDashboardComponent } from './features/admin/admin.component';
     AwsLaunchComponent,
     SidebarComponent,
     UserListComponent,
+    FolderDepthPipe, 
     UserCreateComponent
   ],
   imports: [
@@ -83,6 +85,7 @@ import { AdminDashboardComponent } from './features/admin/admin.component';
     NgbModule,
 
     /* Material */
+    MatToolbarModule,
     MatToolbarModule,
     MatButtonModule,
     MatIconModule,

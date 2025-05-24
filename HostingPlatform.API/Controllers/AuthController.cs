@@ -61,7 +61,9 @@ namespace HostingPlatform.API.Controllers
                 UserName = req.UserName,
                 Email = req.Email,
                 PasswordHash = null,
-                S3Prefix = Guid.NewGuid().ToString()
+                // S3Prefix = Guid.NewGuid().ToString()
+                S3Prefix = req.UserName.ToLower() // usar nombre de usuario como prefijo
+
             };
             _context.Users.Add(u);
             await _context.SaveChangesAsync();
@@ -69,12 +71,28 @@ namespace HostingPlatform.API.Controllers
             // 4) crea carpeta vacía en S3
             try
             {
-                await _awsService.CreateEmptyFolder(u.S3Prefix);
+                await _awsService.CreateUserRootFolderAsync(u.S3Prefix);
+                //await _awsService.CreateEmptyFolder(u.S3Prefix);
             }
             catch (Exception ex)
             {
+                // el usuario ya está en BD, pero no se creó bien en S3
                 return StatusCode(500, $"Error creando carpeta en S3: {ex.Message}");
             }
+
+            // 5) registrar index.html en la BD para que aparezca en el FileList
+            var indexFile = new UserFile
+            {
+                UserId = u.Id,
+                HostingId = null,
+                FileName = "index.html",
+                FileKey = $"{u.S3Prefix}/index.html",
+                S3Url = "",                // opcionalmente podria generar una URL firmada
+                UploadDate = DateTime.UtcNow
+            };
+
+            _context.UserFiles.Add(indexFile);
+            await _context.SaveChangesAsync();
 
             return Ok(new { userId = u.Id });
         }
@@ -103,7 +121,7 @@ namespace HostingPlatform.API.Controllers
             var groups = await _authService.ListUserGroupsAsync(user.UserName);
             bool isAdmin = groups.Contains("Admins");
 
-            // 4) Devuelve tokens + user info + flag isAdmin
+            // 4) Devuelve tokens  user info  flag isAdmin
             return Ok(new
             {
                 idToken = result.IdToken,

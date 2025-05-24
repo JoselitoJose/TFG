@@ -12,6 +12,9 @@ namespace HostingPlatform.API.Models
         // Nombre que tendrá el archivo en S3 (puedes generar uno si no se proporciona)
         public string? FileName { get; set; } // Permite null
 
+        // Prefijo completo dentro del bucket (ej: "usuario123/carpeta1/")
+        public string? Prefix { get; set; }
+
         // Archivo a subir (provisto desde el formulario)
         public IFormFile File { get; set; }
 

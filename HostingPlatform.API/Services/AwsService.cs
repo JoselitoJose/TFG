@@ -19,11 +19,13 @@ namespace HostingPlatform.API.Services
     {
         private readonly IAmazonEC2 _ec2Client;
         private readonly IAmazonS3 _s3Client;
+        private readonly string _bucket;
 
         public AwsService(IConfiguration configuration)
         {
             var awsOptions = configuration.GetSection("AWS");
             var region = RegionEndpoint.GetBySystemName(awsOptions["Region"]);
+            _bucket = awsOptions["S3BucketName"];
 
             _ec2Client = new AmazonEC2Client(awsOptions["AccessKey"], awsOptions["SecretKey"], region);
             _s3Client = new AmazonS3Client(awsOptions["AccessKey"], awsOptions["SecretKey"], region);
@@ -174,9 +176,67 @@ namespace HostingPlatform.API.Services
         }
 
 
-        //////////////////////////////////////////////////////////////////////////////////////////////////////////
-        //////////////////////////////////////////////////////////////////////////////////////////////////////////
-        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        /// Copia un objeto dentro del mismo bucket.
+        public async Task CopyObjectAsync(string bucketName, string sourceKey, string destKey)
+        {
+            var copyRequest = new CopyObjectRequest
+            {
+                SourceBucket = bucketName,
+                SourceKey = sourceKey,
+                DestinationBucket = bucketName,
+                DestinationKey = destKey
+            };
+            await _s3Client.CopyObjectAsync(copyRequest);
+        }
+    
 
-    }
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+        
+        // Crea la carpeta raíz del usuario en S3 y sube un index.html por defecto.
+      public async Task CreateUserRootFolderAsync(string userPrefix)
+        {
+            // 1) crea el “folder object” vacío
+            var folderKey = userPrefix.TrimEnd('/') + "/";
+            await _s3Client.PutObjectAsync(new PutObjectRequest
+            {
+                BucketName = _bucket,
+                Key = folderKey,
+                ContentBody = string.Empty
+            });
+
+            // 2) sube el index.html por defecto
+            string defaultHtml = @"
+                <!DOCTYPE html>
+                <html lang=""es"">
+                <head>
+                  <meta charset=""UTF-8"">
+                  <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
+                  <title>Sitio en construcción</title>
+                  <style>
+                    body { font-family: Arial, sans-serif; text-align: center; padding: 100px; color: #333; }
+                    h1 { font-size: 3em; margin-bottom: 0; }
+                    p  { font-size: 1.2em; color: #666; }
+                  </style>
+                </head>
+                <body>
+                  <h1>Sitio en construcción</h1>
+                  <p>Hola, tu sitio estará disponible muy pronto.<br>
+                     Para ello, sube tus ficheros de tu pagina a tu directorio personal en el hosting </p>
+                </body>
+                </html>";
+
+            var putIndex = new PutObjectRequest
+            {
+                BucketName = _bucket,
+                Key = folderKey + "index.html",
+                ContentType = "text/html; charset=UTF-8",
+                ContentBody = defaultHtml
+            };
+            await _s3Client.PutObjectAsync(putIndex);
+        }
+
+    } 
 }

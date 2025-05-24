@@ -48,8 +48,15 @@
         </button>
 
         <!-- Breadcrumb / Page Title -->
+        <!-- le añado una excepcion de la seccion files por seguridad, ya que muestra demasiada informacion en el titulo -->
         <div class="navbar-wrapper">
-          <a class="navbar-brand">{{ activeRoute | slice:1 }}</a>
+          <a class="navbar-brand">
+              {{
+               activeRoute.startsWith('/files')
+                     ? 'files'
+                     : (activeRoute | slice:1)
+              }}
+          </a>
         </div>
 
         <!-- Search Form -->

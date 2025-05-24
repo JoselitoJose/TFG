@@ -54,7 +54,7 @@ export class AuthService {
           // antes res.token que estaba mal
           localStorage.setItem(this.TOKEN_KEY, res.idToken);
           localStorage.setItem(this.USER_ID, res.userId.toString());
-
+          localStorage.setItem('s3Prefix', res.s3Prefix); //guardo el prefijo de S3 para usarlo en el servicio de archivos
           // guardamos flag de admin
           localStorage.setItem('isAdmin', JSON.stringify(res.isAdmin));
           this.isAdminSubject.next(res.isAdmin)
@@ -62,6 +62,10 @@ export class AuthService {
           this.loggedIn$.next(true);
         })
       );
+  }
+
+  getS3Prefix(): string {
+    return localStorage.getItem('s3Prefix') || '';
   }
 
 

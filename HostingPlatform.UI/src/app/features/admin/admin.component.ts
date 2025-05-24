@@ -15,7 +15,7 @@ interface RouteInfo {
 @Component({
   selector: 'app-dashboard',
   templateUrl: './admin.component.html',
-  styleUrls: ['./admin.component.css']
+  styleUrls: ['./admin.component.scss']
 })
 export class AdminDashboardComponent implements OnInit {
   @Input() collapsed = false;

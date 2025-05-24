@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../core/auth.service';
 import { MatIconModule } from '@angular/material/icon';
-
+import { ActivatedRoute, Router } from '@angular/router';
 
 
 
@@ -34,53 +34,47 @@ import { MatIconModule } from '@angular/material/icon';
 export class FileUploadComponent implements OnInit {
   uploadForm!: FormGroup;  // Declara sin inicializar
   selectedFile: File | null = null;
+  prefix = '';
 
   constructor(
     private fb: FormBuilder,
     private fileService: FileService,
     private authService: AuthService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private route: ActivatedRoute,
+    private router: Router
   ) { }
 
   ngOnInit(): void {
-    this.uploadForm = this.fb.group({
-      hostingId: [null],
-      file: [null, Validators.required]
-    });
+    this.uploadForm = this.fb.group({});
+       // aqui recibe ?prefix=... desde la URL o usa la raíz del usuario
+    this.prefix = this.route.snapshot.queryParamMap.get('prefix') || '';
   }
 
-  onFileChange(event: any) {
-    if (event.target.files.length > 0) {
-      this.selectedFile = event.target.files[0];
-      this.uploadForm.patchValue({ file: this.selectedFile });
+
+  onFileChange(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    if (input.files?.length) {
+      this.selectedFile = input.files[0];
     }
   }
 
   onSubmit() {
-    if (this.uploadForm.invalid || !this.selectedFile) return;
-
-    const userId = this.authService.getCurrentUserId();
-    if (!userId) {
-      this.snackBar.open('Error: No hay usuario logueado', 'Cerrar', { duration: 3000 });
-      return;
-    }
+    if (!this.selectedFile) return;
 
     const formData = new FormData();
-    formData.append('UserId', userId.toString());
-    if (this.uploadForm.get('hostingId')?.value) {
-      formData.append('HostingId', this.uploadForm.get('hostingId')?.value);
-    }
     formData.append('File', this.selectedFile);
+    formData.append('UserId', this.authService.getCurrentUserId().toString());
+
+    //  AÑADE el prefix actual:
+    formData.append('Prefix', this.prefix);
 
     this.fileService.uploadFile(formData).subscribe({
-      next: res => {
-        this.snackBar.open('Archivo subido exitosamente', 'Cerrar', { duration: 3000 });
-        this.uploadForm.reset();
-        this.selectedFile = null;
+      next: () => {
+        // al volver, si quieres mantener la misma carpeta:
+        this.router.navigate(['/files'], { queryParams: { prefix: this.prefix } });
       },
-      error: err => {
-        this.snackBar.open('Error al subir el archivo', 'Cerrar', { duration: 3000 });
-      }
+      error: err => alert('Error subiendo: ' + err.message)
     });
   }
 }

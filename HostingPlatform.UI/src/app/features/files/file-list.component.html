@@ -1,24 +1,31 @@
+<!-- file-list.component.html -->
 <div class="card">
-  <div class="card-header">
-    <h5 class="card-title">Mis Archivos</h5>
-    <p class="card-category">Listado de archivos disponibles</p>
-  </div>
-
+  <!-- Cabecera con título y botones -->
   <div class="card-header d-flex justify-content-between align-items-center">
-      <div>
-          <h5 class="card-title">Mis Archivos</h5>
-          <p class="card-category">Listado de archivos disponibles</p>
-     
-   </div>
-      <button class="btn btn-primary btn-sm" routerLink="/files/upload">
-          <i class="nc-icon nc-cloud-upload-94"></i>
-          Subir Archivo  
-   </button>
-   
+    <div>
+      <h5 class="card-title">Mis Archivos</h5>
+      <p class="card-category">Listado de archivos disponibles</p>
+    </div>
+    <div>
+      <button class="btn btn-success btn-sm mr-2" (click)="createFolder()">
+        <i class="nc-icon nc-folder-17"></i> Nueva Carpeta
+      </button>
+      <button class="btn btn-primary btn-sm" [routerLink]="['/files/upload']" [queryParams]="{ prefix: currentPrefix }">
+        <i class="nc-icon nc-cloud-upload-94"></i> Subir Archivo
+      </button>
+    </div>
   </div>
 
-  <div class="card-body table-responsive">
-    <!-- Mensaje de carga -->
+  <div class="card-body">
+    <!-- Navegación de carpetas -->
+    <div class="mb-3">
+      <button *ngIf="currentPrefix" class="btn btn-light btn-sm mr-2" (click)="up()">
+        ← Volver
+      </button>
+      <strong>Ruta:</strong> /{{ currentPrefix }}
+    </div>
+
+    <!-- Indicador de carga -->
     <div *ngIf="loading" class="text-center">
       Cargando archivos...
     </div>
@@ -26,29 +33,54 @@
     <div *ngIf="errorMessage" class="alert alert-danger">
       {{ errorMessage }}
     </div>
-    <!-- Tabla de archivos -->
-    <table class="table table-hover" *ngIf="!loading && !errorMessage">
-      <thead class="text-primary">
-        <tr>
-          <th>ID</th>
-          <th>Nombre de Archivo</th>
-          <th class="text-center">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let file of files">
-          <td>{{ file.id }}</td>
-          <td>{{ file.fileName || 'Archivo ' + file.id }}</td>
-          <td class="text-center">
-            <button class="btn btn-sm btn-danger" (click)="deleteFile(file.id)">
-              <i class="nc-icon nc-simple-remove"></i> Eliminar
-            </button>
-          </td>
-        </tr>
-        <tr *ngIf="files.length === 0 && !loading">
-          <td colspan="3" class="text-center">No se encontraron archivos.</td>
-        </tr>
-      </tbody>
-    </table>
+
+    <!-- Tabla de archivos y carpetas -->
+    <div class="table-responsive" *ngIf="!loading && !errorMessage">
+      <table class="table table-hover">
+        <thead class="text-primary">
+          <tr>
+            <th>Tipo</th>
+            <th>Nombre</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Recorre sólo el primer nivel dentro de currentPrefix -->
+          <tr *ngFor="let f of files | folderDepth: currentPrefix">
+            <td>
+              <!-- Icono carpeta o archivo -->
+              <i *ngIf="f.fileKey.endsWith('/')" class="nc-icon nc-folder-17 text-warning"></i>
+              <i *ngIf="!f.fileKey.endsWith('/')" class="nc-icon nc-single-copy-04 text-primary"></i>
+            </td>
+            <td (click)="enterFolder(f)"
+                [class.clickable]="f.fileKey.endsWith('/')">
+              {{ f.fileName }}
+            </td>
+            <td class="text-center">
+              <!-- Sólo en carpetas: nuevo botón crear subcarpeta -->
+              <button *ngIf="f.fileKey.endsWith('/')"
+                      class="btn btn-success btn-sm mr-1"
+                      (click)="createFolder()">
+                + Carpeta
+              </button>
+              <!-- Mover / renombrar -->
+              <button class="btn btn-warning btn-sm mr-1"
+                      (click)="renameOrMove(f)">
+                <i class="nc-icon nc-ruler-pencil"></i> Mover/Renombrar
+              </button>
+              <!-- Eliminar -->
+              <button class="btn btn-danger btn-sm"
+                      (click)="deleteFile(f.id)">
+                <i class="nc-icon nc-simple-remove"></i> Eliminar
+              </button>
+            </td>
+          </tr>
+          <!-- Mensaje si no hay elementos -->
+          <tr *ngIf="(files | folderDepth: currentPrefix).length === 0 && !loading">
+            <td colspan="3" class="text-center">No se encontraron elementos.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
