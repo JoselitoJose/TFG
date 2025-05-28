@@ -7,6 +7,12 @@
       <p class="card-category">Listado de archivos disponibles</p>
     </div>
     <div>
+      <!-- Botón Visitar sitio -->
+      <a class="btn btn-info"
+         [href]="'http://' + authService.getS3Prefix() + '.hostingtfg.me'"
+         target="_blank">
+        Visitar sitio
+      </a>
       <button class="btn btn-success btn-sm mr-2" (click)="createFolder()">
         <i class="nc-icon nc-folder-17"></i> Nueva Carpeta
       </button>

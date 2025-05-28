@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FileService } from '../../core/file.service';
 import { AuthService } from '../../core/auth.service';
 
 import { UserFile } from '../../models/file.model';
+import { environment } from '../../../environments/environment';
 
 /*
 interface UserFile {
@@ -22,17 +24,34 @@ export class FileListComponent implements OnInit {
   loading: boolean = false;
   errorMessage: string = '';
   currentPrefix = '';        // carpeta raíz
+  prefix: string = '';
+  siteUrl: string = '';
 
-  constructor(private fileService: FileService, private authService: AuthService) { }
+  constructor(
+    private fileService: FileService,
+    public authService: AuthService,
+    private route: ActivatedRoute,
+    private router: Router) { }
 
   ngOnInit(): void {
-    // 1) Saca el prefijo de S3 del usuario
-    const s3p = this.authService.getS3Prefix();
-    this.currentPrefix = s3p ? `${s3p}/` : '';
-    // 2) Carga raíz
-    this.loadFiles();
+    this.route.queryParams.subscribe(params => {
 
-   // this.fetchFiles();
+      // 1) Saca el prefijo de S3 del usuario
+      this.prefix = params['prefix'] || '';
+      //const s3p = this.authService.getS3Prefix();
+      //this.currentPrefix = s3p ? `${s3p}/` : '';
+
+      // 2) Carga raíz
+      this.loadFiles();
+
+
+      // Monta https://{usuario}.{domain}/
+      // userPrefix puede llevar o no “/” final, si es necesario la quitare
+      const up = this.prefix.replace(/\/$/, '');
+      this.siteUrl = `https://${up}.${environment.domain}/`;
+
+      // this.fetchFiles();
+    });
   }
   
   // ID del usuario logueado
@@ -127,6 +146,12 @@ export class FileListComponent implements OnInit {
         next: () => this.loadFiles(),
         error: (err: any) => alert('Error: ' + (err.error?.message || err.message))
       });
+  }
+
+
+  visitSite(): void {
+    if (!this.siteUrl) return;
+    window.open(this.siteUrl, '_blank');
   }
 
 }

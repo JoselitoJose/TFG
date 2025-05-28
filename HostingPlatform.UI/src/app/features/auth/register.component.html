@@ -7,8 +7,15 @@
       <div class="card-body">
         <form (ngSubmit)="onRegister()">
           <div class="form-group">
-            <label for="username">Nombre de usuario</label>
-            <input id="username" type="text" class="form-control" [(ngModel)]="username" name="username" required placeholder="Usuario">
+            <label for="username">Nombre de usuario (debe ser en minusculas)</label>
+            <input id="username"
+                   type="text"
+                   class="form-control"
+                   [(ngModel)]="username"
+                   (ngModelChange)="username = (username || '').toLowerCase()"
+                   name="username"
+                   required
+                   placeholder="Usuario (solo minúsculas)">
           </div>
           <div class="form-group">
             <label for="email">Correo electrónico</label>

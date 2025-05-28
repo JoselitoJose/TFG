@@ -18,22 +18,33 @@ namespace HostingPlatform.API.Controllers
         private readonly CognitoAuthService _authService;
         private readonly AppDbContext _context;
         private readonly AwsService _awsService;
+        private readonly CloudflareService _cloudflareService;
+        private readonly IConfiguration _configuration;
 
         public AuthController(
             AppDbContext context,
             CognitoAuthService authService,
-            AwsService awsService)
+            AwsService awsService,
+            CloudflareService cloudflareService,
+            IConfiguration configuration
+            )
         {
             _context = context;
             _authService = authService;
             _awsService = awsService;
+            _cloudflareService = cloudflareService;
+            _configuration = configuration;
         }
+
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest req)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
+
+            // 0) forzar a minúsculas por si se saltan el front
+            req.UserName = req.UserName.ToLowerInvariant();
 
             // 1) comprueba en tu BD local
             if (await _context.Users.AnyAsync(u => u.Email == req.Email || u.UserName == req.UserName))
@@ -68,7 +79,7 @@ namespace HostingPlatform.API.Controllers
             _context.Users.Add(u);
             await _context.SaveChangesAsync();
 
-            // 4) crea carpeta vacía en S3
+            // 4) crea carpeta vacía en S3 y se añade un index inicial por defecto
             try
             {
                 await _awsService.CreateUserRootFolderAsync(u.S3Prefix);
@@ -94,7 +105,22 @@ namespace HostingPlatform.API.Controllers
             _context.UserFiles.Add(indexFile);
             await _context.SaveChangesAsync();
 
-            return Ok(new { userId = u.Id });
+            // 6) Crear subdominio en Cloudflare
+            try
+            {
+                await _cloudflareService.CreateUserSubdomainAsync(u.S3Prefix);
+            }
+            catch (Exception ex)
+            {
+                // Aquí verás el mensaje exacto de por qué Cloudflare falló
+                return StatusCode(500, $"Error al crear subdominio en Cloudflare: {ex.Message}");
+            }
+
+            return Ok(new
+            {
+                userId = u.Id,
+                subdomain = $"{u.S3Prefix}.{_configuration["Cloudflare:ZoneName"]}"
+            });
         }
 
 
@@ -105,6 +131,7 @@ namespace HostingPlatform.API.Controllers
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
+
 
             // 1) Autentica en Cognito
             var result = await _authService.LoginAsync(req.EmailOrUserName, req.Password);

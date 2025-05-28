@@ -6,6 +6,7 @@ using HostingPlatform.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Net.Http.Headers;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -68,6 +69,18 @@ builder.Services.AddCors(o => o.AddPolicy("AllowAngular", p =>
      .AllowAnyHeader()
      .AllowAnyMethod()
 ));
+
+
+// 7) Configurar HttpClient para Cloudflare
+builder.Services.AddHttpClient<CloudflareService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.cloudflare.com/client/v4/");
+    client.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer",
+            builder.Configuration["Cloudflare:ApiToken"]);
+    client.DefaultRequestHeaders.Accept
+        .Add(new MediaTypeWithQualityHeaderValue("application/json"));
+});
 
 builder.Services.AddAuthorization();
 
