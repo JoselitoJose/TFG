@@ -1,7 +1,29 @@
-<!-- <ng-container *ngIf="user"> -->
+
+
+<div *ngIf="userName; else loading">
+  <h5>{{ userName }}</h5>
+  <p>{{ email }}</p>
+
+  <form [formGroup]="profileForm">
+    <label>Username</label>
+    <input formControlName="userName" type="text" />
+    <label>Email</label>
+    <input formControlName="email" type="email" />
+    <button type="submit">Guardar</button>
+  </form>
+</div>
+<ng-template #loading>
+  <p>Cargando perfil…</p>
+</ng-template>
+
+
+
+
+<!--
+<ng-container *ngIf="user">
 <div class="content">
   <div class="row">
-    <!-- Tarjeta de usuario -->
+
     <div class="col-md-4">
       <div class="card card-user">
         <div class="image">
@@ -33,7 +55,7 @@
       </div>
     </div>
 
-    <!-- Form de edición -->
+
     <div class="col-md-8">
       <div class="card">
         <div class="card-header">
@@ -88,7 +110,7 @@
     </div>
   </div>
 </div>
-<!--</ng-container>
+</ng-container>
   mensaje mientras carga
 <div *ngIf="!user" class="text-center mt-5">Cargando perfil…</div>
 -->

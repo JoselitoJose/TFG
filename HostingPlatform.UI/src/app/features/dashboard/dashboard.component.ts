@@ -48,26 +48,36 @@ export class DashboardComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    // Cargar datos de instancias AWS
-    this.awsService.listInstances().subscribe({
-      next: (instances: AwsInstance[]) => {
-        this.totalInstances = instances.length;
-        // Suponemos que el modelo tiene 'state' para determinar si está activa
-        this.runningInstances = instances.filter(inst => inst.state === 'running').length;
-        this.stoppedInstances = instances.filter(inst => inst.state !== 'running').length;
-      },
-      error: err => console.error('Error obteniendo instancias AWS', err)
-    });
+        // Cargar datos de instancias AWS (asegurándonos de tratar el resultado como array)
+          this.awsService.listInstances().subscribe({
+          next: (resp: any) => {
+                // Si viene envuelto en un objeto, extraemos el array
+                  const instances: AwsInstance[] = Array.isArray(resp)
+                      ? resp
+                    : (resp.instances ?? []);
+                this.totalInstances = instances.length;
+                this.runningInstances = instances.filter(i => i.state === 'running').length;
+                this.stoppedInstances = instances.filter(i => i.state !== 'running').length;
+              },
+              error: err => console.error('Error obteniendo instancias AWS', err)
+              });
 
-    // Cargar archivos recientes del usuario (limitado a 5 últimos)
-    const currentUserId = this.authService.getCurrentUserId();
-    this.fileService.listFiles(currentUserId).subscribe({
-      next: (files: UserFile[]) => {
-        // Ordenar por ID descendente como aproximación a "recientes"
-        this.recentFiles = files.sort((a, b) => b.id - a.id).slice(0, 5);
-      },
-      error: err => console.error('Error listando archivos', err)
-    });
+        // Esperamos a tener el perfil (y por tanto un userId válido) antes de pedir ficheros
+          this.authService.loadProfile().subscribe({
+                next: () => {
+              const currentUserId = this.authService.getCurrentUserId();
+              //const root = this.authService.getCurrentS3Prefix() + '/';
+                this.fileService.listFiles('').subscribe({
+                 next: (files: UserFile[]) => {
+                      this.recentFiles = files
+                          .sort((a, b) => (b.id ?? 0) - (a.id ?? 0))
+                          .slice(0, 5);
+                    },
+                    error: err => console.error('Error listando archivos', err)
+                    });
+          },
+      error: err => console.error('Error cargando perfil', err)
+      });
 
     /*
     // Cargar datos de usuarios para gráfico
@@ -81,8 +91,8 @@ export class DashboardComponent implements OnInit {
         this.userChartData = this.userChartLabels.map((_, idx) => {
           let val = avgPerMonth;
           // Para variación, aumentamos ligeramente mes a mes
-          val += Math.floor(idx * 0.2 * avgPerMonth);
-          cumulative += val;
+          val = Math.floor(idx * 0.2 * avgPerMonth);
+          cumulative = val;
           return val;
         });
         // Inicializar gráfico con los datos calculados

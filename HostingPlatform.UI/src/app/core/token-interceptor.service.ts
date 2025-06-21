@@ -13,18 +13,14 @@ export class TokenInterceptor implements HttpInterceptor {
   constructor(private auth: AuthService) { }
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    const token = this.auth.getToken();
+    // Ya no necesitamos agregar un token manualmente
+    // porque las cookies se envían automáticamente con withCredentials:true
 
-    console.log('[Interceptor1] Petición a:', req.url);
-    console.log('[Interceptor2] Token encontrado:', token);
-    if (token) {
-      const authReq = req.clone({
-        headers: req.headers.set('Authorization', 'Bearer ' + token)
-      });
-      console.log('[Interceptor3] Cabeceras modificadas:', authReq.headers.keys(), authReq.headers.get('Authorization'));
+    // Si usas el credentialsInterceptor, esto ya se hace allí
+    const authReq = req.clone({
+      withCredentials: true
+    });
 
-      return next.handle(authReq);
-    }
-    return next.handle(req);
+    return next.handle(authReq);
   }
 }

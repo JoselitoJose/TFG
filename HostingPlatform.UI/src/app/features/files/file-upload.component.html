@@ -20,13 +20,14 @@
               </label>
               <input type="file"
                      id="fileInput"
-                     (change)="onFileChange($event)"
-                     class="d-none" />
+                     class="d-none"
+                     formControlName="file"
+                     (change)="onFileChange($event)" />
             </div>
 
             <!-- NOMBRE DEL FICHERO SELECCIONADO -->
-            <p *ngIf="selectedFile" class="selected-file">
-              <strong>Archivo:</strong> {{ selectedFile.name }}
+            <p *ngIf="selectedFile as f" class="selected-file">
+              <strong>Archivo:</strong> {{ f.name }}
             </p>
 
             <!-- BOTÓN SUBIR -->

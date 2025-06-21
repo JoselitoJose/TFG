@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Http;
 
 namespace HostingPlatform.API.Models
 {
-    public class FileUploadDto
+    // Models/FileUploadDto.cs  (nuevo)
+    public sealed class FileUploadDto
     {
-        public IFormFile File { get; set; }  // “file”
-        public string? ParentKey { get; set; }  // “parentKey”
-        public int? HostingId { get; set; }  // “hostingId”
+        [Required] public IFormFile File { get; set; } = default!;
+        public string? Prefix { get; set; }
+        public int? HostingId { get; set; }
     }
+
 }

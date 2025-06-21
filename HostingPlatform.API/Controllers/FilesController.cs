@@ -11,6 +11,9 @@ using System;
 using System.IO;
 using System.Linq;
 using Amazon.S3.Model;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.Net.Sockets;
 
 
 
@@ -34,18 +37,19 @@ namespace HostingPlatform.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class FilesController : ControllerBase
     {
         private readonly AwsService _awsService;
         private readonly AppDbContext _context;
         private const string BucketName = "mi-proyecto-hosting-bucket";
+        private readonly ILogger<FilesController> _logger;
 
-        public FilesController(AwsService awsService, AppDbContext context)
+        public FilesController(AwsService aws, AppDbContext db)
         {
-            _awsService = awsService;
-            _context = context;
+            _awsService = aws;
+            _context = db;
         }
-
 
         /*
             Obtener al usuario (vía UserId) para extraer su S3Prefix
@@ -54,87 +58,81 @@ namespace HostingPlatform.API.Controllers
             Subir el archivo y guardar la referencia en la base de datos
         */
 
-        // Endpoint para subir un archivo a S3 y registrar el archivo en la BD
+        // ------------------------------------------------------------
+        // 1) Subida de archivo y regiistro en la BD
+        // ------------------------------------------------------------
         [HttpPost("upload")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UploadFile([FromForm] FileUploadRequest request)
+        public async Task<IActionResult> Upload([FromForm] FileUploadDto dto)
         {
-            var user = await _context.Users.FindAsync(request.UserId);
-            if (user == null) return BadRequest("Usuario no encontrado");
+            if (dto.File.Length == 0) return BadRequest("Empty file");
 
-            if (request.File == null || request.File.Length == 0)
+            var username = User.FindFirst("cognito:username")?.Value
+                       ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                       ?? User.Identity?.Name;
+            if (string.IsNullOrWhiteSpace(username)) return Unauthorized();
+
+            var user = await _context.Users.SingleAsync(u => u.UserName == username);
+
+            var prefix = string.IsNullOrWhiteSpace(dto.Prefix)
+                           ? user.S3Prefix.TrimEnd('/')
+                           : dto.Prefix.TrimEnd('/');
+
+            var key = $"{prefix}/{dto.File.FileName}";
+            await _awsService.UploadFileToS3Async(BucketName, key, dto.File.OpenReadStream());
+
+            var record = new UserFile
             {
-                return BadRequest("No se proporcionó un archivo.");
-            }
-
-
-            // Decide el prefijo donde subir:
-            // Si viene request.Prefix, úsalo; si no, usa solo el S3Prefix raíz
-            var uploadPrefix = !string.IsNullOrEmpty(request.Prefix)
-                ? request.Prefix.TrimEnd('/')   // quita slash final si lo hay
-                : user.S3Prefix;
-
-            // Construye la key completa:
-            string bucket = "mi-proyecto-hosting-bucket"; // o muévelo a config
-            string key = $"{uploadPrefix}/{request.File.FileName}";
-
-            try
-            {
-                // Sube con el método genérico:
-                await _awsService.UploadFileToS3Async(bucket, key, request.File.OpenReadStream());
-
-                // Guarda en BD:
-                var userFile = new UserFile
-                {
-                    UserId = user.Id,
-                    HostingId = request.HostingId,
-                    FileName = request.File.FileName,
-                    FileKey = key,
-                    S3Url = "",               // o genera URL firmada
-                    UploadDate = DateTime.UtcNow
-                };
-                _context.UserFiles.Add(userFile);
-                await _context.SaveChangesAsync();
-
-                return Ok(new { Message = "Archivo subido exitosamente", File = userFile });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Error = ex.Message });
-            }
+                UserId = user.Id,
+                HostingId = dto.HostingId,
+                FileName = dto.File.FileName,
+                FileKey = key,
+                S3Url = $"https://{BucketName}.s3.amazonaws.com/{Uri.EscapeDataString(key)}",
+                UploadDate = DateTime.UtcNow
+            };
+            _context.UserFiles.Add(record);
+            await _context.SaveChangesAsync();
+            return Ok(record);
         }
+
+
 
 
 
         // Endpoint para listar archivos de un usuario (opcionalmente filtrados por hosting)
         [HttpGet("list")]
-        public async Task<IActionResult> ListFiles(
-            [FromQuery] int userId,
-            [FromQuery] int? hostingId,
-            [FromQuery] string? prefix  // <-- nuevo parámetro
-         ){
-            // 1) validar userId
-            var user = await _context.Users.FindAsync(userId);
-            if (user == null) return BadRequest("Usuario no encontrado.");
+        public async Task<IActionResult> List([FromQuery] string? prefix, [FromQuery] int? hostingId)
+        {
+            // 1) intenta varios claims; si no hay → 401
+            var username =
+                User.FindFirst("cognito:username")?.Value ??
+                User.FindFirst(ClaimTypes.NameIdentifier)?.Value ??
+                User.Identity?.Name;
 
-            // 2) restringir al propio prefix del usuario
+            if (string.IsNullOrWhiteSpace(username))
+                return Unauthorized("Usuario no autenticado (sin claim de username).");
+
+            // 2) busca en tu BD
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserName == username);
+            if (user == null)
+                return Unauthorized("Usuario no registrado.");
+
+            // 3) resto de la lógica…
             var basePrefix = user.S3Prefix.TrimEnd('/') + "/";
-            IQueryable < UserFile > filesQuery = _context.UserFiles
-                    .Where(f => f.UserId == userId);
-            if (hostingId.HasValue)
-                filesQuery = filesQuery.Where(f => f.HostingId == hostingId.Value);
-            
+
+            IQueryable<UserFile> q = _context.UserFiles.Where(f => f.UserId == user.Id);
+            if (hostingId.HasValue) q = q.Where(f => f.HostingId == hostingId);
+
             if (!string.IsNullOrWhiteSpace(prefix))
             {
-                // sólo permitir navegar dentro de la propia carpeta
-                if (!prefix.StartsWith(basePrefix))
-                    return Forbid();
-                filesQuery = filesQuery.Where(f => f.FileKey.StartsWith(prefix));
+                if (!prefix.StartsWith(basePrefix)) return Forbid();
+                q = q.Where(f => f.FileKey.StartsWith(prefix));
             }
 
-            var files = await filesQuery.ToListAsync();
-            return Ok(files);
+            return Ok(await q.ToListAsync());
         }
+
+
 
 
 
@@ -154,46 +152,55 @@ namespace HostingPlatform.API.Controllers
 
 
 
-        // POST api/Files/folder
         [HttpPost("folder")]
-        public async Task<IActionResult> CreateFolder([FromBody] CreateFolderRequest req)
+        public async Task<IActionResult> CreateFolder([FromBody] CreateFolderRequest dto)
         {
-            // 1) Validar existencia de usuario
-            var user = await _context.Users.FindAsync(req.UserId);
-            if (user == null) return BadRequest("Usuario no encontrado.");
+            // 1) Extrae el username real
+            var username = User.FindFirst("cognito:username")?.Value
+                        ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                        ?? User.Identity?.Name;
+            if (string.IsNullOrWhiteSpace(username))
+                return Unauthorized("Sin claim de username.");
 
-            // 2) Construir basePrefix y parent completo
-            var basePrefix = user.S3Prefix.TrimEnd('/') + "/";
-            var parent = string.IsNullOrWhiteSpace(req.ParentKey)
-                             ? basePrefix
-                             : req.ParentKey.TrimEnd('/') + "/";
+            // 2) Busca al usuario
+            var user = await _context.Users
+                                     .AsNoTracking()
+                                     .FirstOrDefaultAsync(u => u.UserName == username);
+            if (user == null)
+                return Unauthorized("Usuario no registrado.");
 
-            // 3) Evitar navegación fuera de su carpeta
+            // 3) Prefijos
+            var basePrefix = $"{user.S3Prefix.TrimEnd('/')}/";
+            var parent = string.IsNullOrWhiteSpace(dto.ParentKey)
+                               ? basePrefix
+                               : dto.ParentKey.TrimEnd('/') + "/";
             if (!parent.StartsWith(basePrefix))
                 return Forbid();
 
-            // 4) Construir la clave de la nueva carpeta
-            var safeName = req.FolderName.Trim().Replace(" ", "_");
+            // 4) Construye la clave y el nombre seguro
+            var safeName = dto.FolderName.Trim().Replace(" ", "_");
             var folderKey = $"{parent}{safeName}/";
 
-            // 5) Crear carpeta vacía en S3
+            // 5) Crea la “carpeta” en S3
             await _awsService.CreateEmptyFolder(folderKey.TrimEnd('/'));
 
-            // 6) Registrar en la BD
+            // 6) Registra en BD INCLUYENDO S3Url = "" para no violar NOT NULL
             var uf = new UserFile
             {
-                UserId = req.UserId,
-                HostingId = req.HostingId,
+                UserId = user.Id,
+                HostingId = dto.HostingId,
                 FileName = safeName,
                 FileKey = folderKey,
-                S3Url = "",
+                S3Url = "",                    // ← aquí
                 UploadDate = DateTime.UtcNow
             };
             _context.UserFiles.Add(uf);
             await _context.SaveChangesAsync();
 
+            // 7) Devuelve el registro creado
             return Ok(uf);
         }
+
 
 
 
@@ -201,32 +208,30 @@ namespace HostingPlatform.API.Controllers
         // Mueve o renombra un archivo o carpeta dentro del S3 del usuario
         // me aseguro de que ni origen ni destino salgan de su prefijo
 
-        // PUT api/Files/move/{id}
+        // ------------------------------------------------------------
+        // 2) Mover/Renombrar archivo o carpeta
+        // ------------------------------------------------------------
         [HttpPut("move/{id}")]
         public async Task<IActionResult> MoveFile(int id, [FromBody] MoveFileRequest req)
         {
-            // 1) Buscar registro en BD
+            // 1) Buscar entrada
             var uf = await _context.UserFiles.FindAsync(id);
             if (uf == null) return NotFound("Entrada no encontrada.");
 
-            // 2) Validar usuario
+            // 2) Validar que el usuario propio
             var user = await _context.Users.FindAsync(uf.UserId);
             if (user == null) return BadRequest("Usuario no existe.");
 
-            // 3) Base prefix
             var basePrefix = user.S3Prefix.TrimEnd('/') + "/";
 
-            // 4) Asegurar que el key original pertenece al usuario
+            // 3) Comprobar prefijos
+            if (!uf.FileKey.StartsWith(basePrefix)) return Forbid();
+            if (!req.NewKey.Trim().StartsWith(basePrefix)) return Forbid();
+
             var oldKey = uf.FileKey;
-            if (!oldKey.StartsWith(basePrefix))
-                return Forbid();
-
-            // 5) Nueva clave solicitada
             var newKey = req.NewKey.Trim();
-            if (!newKey.StartsWith(basePrefix))
-                return Forbid();
 
-            // 6) Si es carpeta (termina en '/'), mover todo el contenido
+            // 4) Si es carpeta, mover todo el contenido recursivamente
             if (oldKey.EndsWith("/"))
             {
                 var objects = await _awsService.ListFilesInBucketAsync(BucketName, oldKey);
@@ -235,17 +240,17 @@ namespace HostingPlatform.API.Controllers
                     var relative = obj.Key.Substring(oldKey.Length);
                     var dest = newKey.TrimEnd('/') + "/" + relative;
 
-                    // Copy + Delete
+                    // Copiar + borrar en S3
                     await _awsService.CopyObjectAsync(BucketName, obj.Key, dest);
                     await _awsService.DeleteFileFromS3Async(BucketName, obj.Key);
 
-                    // Actualizar cada entrada en BD
-                    var entry = await _context.UserFiles
-                        .FirstOrDefaultAsync(f => f.FileKey == obj.Key);
+                    // Actualizar cada registro en BD (incluyendo S3Url)
+                    var entry = await _context.UserFiles.FirstOrDefaultAsync(f => f.FileKey == obj.Key);
                     if (entry != null)
                     {
                         entry.FileKey = dest;
                         entry.FileName = Path.GetFileName(dest);
+                        entry.S3Url = $"https://{BucketName}.s3.amazonaws.com/{Uri.EscapeDataString(dest)}";
                     }
                 }
                 await _context.SaveChangesAsync();
@@ -253,15 +258,15 @@ namespace HostingPlatform.API.Controllers
             }
             else
             {
-                // 7) Un único archivo
+                // 5) Archivo único: copiar, borrar y actualizar registro
                 await _awsService.CopyObjectAsync(BucketName, oldKey, newKey);
                 await _awsService.DeleteFileFromS3Async(BucketName, oldKey);
 
-                // 8) Actualizar BD
                 uf.FileKey = newKey;
                 uf.FileName = Path.GetFileName(newKey);
-                await _context.SaveChangesAsync();
+                uf.S3Url = $"https://{BucketName}.s3.amazonaws.com/{Uri.EscapeDataString(newKey)}";
 
+                await _context.SaveChangesAsync();
                 return Ok(uf);
             }
         }

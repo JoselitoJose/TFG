@@ -7,6 +7,20 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+
+
+// Configurar CORS para permitir que el cliente Angular acceda a las cookies
+builder.Services.AddCors(options =>
+{
+  options.AddPolicy("AllowAngularApp", builder =>
+  {
+    builder.WithOrigins("http://localhost:4200") // URL del frontend Angular
+           .AllowAnyMethod()
+           .AllowAnyHeader()
+           .AllowCredentials(); // Importante para permitir cookies
+  });
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -2,11 +2,10 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, map, tap } from 'rxjs/operators';
 import { User } from '../models/user.model';
 import { ProfileResponse, UpdateProfileRequest } from '../models/profile.model';
-import jwt_decode from 'jwt-decode';
 
 interface LoginResponse {
   idToken: string;
@@ -19,128 +18,152 @@ interface LoginResponse {
   isAdmin: boolean;
 }
 
-
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private isAdminSubject = new BehaviorSubject<boolean>(false);
   public isAdmin$: Observable<boolean> = this.isAdminSubject.asObservable();
+  private _s3Prefix = new BehaviorSubject<string>('');
 
-  private readonly TOKEN_KEY = 'idToken';
-  private readonly USER_ID = 'userId';
-  private loggedIn$ = new BehaviorSubject<boolean>(!!this.getToken());
-
+  // No usaremos claves de localStorage
+  private loggedIn$ = new BehaviorSubject<boolean>(false);
   private _currentUser: User | null = null;
+
   get currentUser(): User | null {
     return this._currentUser;
   }
 
-  constructor(private http: HttpClient, private router: Router) { }
+  constructor(private http: HttpClient, private router: Router) {
+    // Verificar autenticación al iniciar
+    this.isAuthenticated().subscribe(isLoggedIn => {
+      this.loggedIn$.next(isLoggedIn);
 
-  /** Registro */
-  register(data: { username: string; email: string; password: string }): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/Auth/register`, {
-      UserName: data.username,
-      Email: data.email,
-      Password: data.password
+      // Si está autenticado, cargar datos del perfil
+      if (isLoggedIn) {
+        this.getProfile().subscribe(
+          profile => {
+            if (profile) {
+              // Almacenar la información del usuario en memoria
+              this._currentUser = {
+                id: profile.userId || 0,
+                userName: profile.userName,
+                email: profile.email,
+                // Otros campos necesarios
+              };
+
+              // Cargar el prefijo S3 si existe
+              if (profile.s3Prefix) {
+                this._s3Prefix.next(profile.s3Prefix);
+              }
+
+              // Determinar si es admin
+              if (profile.isAdmin) {
+                this.isAdminSubject.next(true);
+              }
+            }
+          }
+        );
+      }
     });
   }
 
+  /** Registro */
+  register(): void {
+    window.location.href = `${environment.apiUrl}/Auth/register`;
+  }
+
   /** Login */
-  login(credentials: { EmailOrUserName: string; Password: string }): Observable<LoginResponse> {
-    return this.http
-      .post<LoginResponse>(`${environment.apiUrl}/Auth/login`, credentials)
-      .pipe(
-        tap(res => {
-          // antes res.token que estaba mal
-          localStorage.setItem(this.TOKEN_KEY, res.idToken);
-          localStorage.setItem(this.USER_ID, res.userId.toString());
-          localStorage.setItem('s3Prefix', res.s3Prefix); //guardo el prefijo de S3 para usarlo en el servicio de archivos
-          // guardamos flag de admin
-          localStorage.setItem('isAdmin', JSON.stringify(res.isAdmin));
-          this.isAdminSubject.next(res.isAdmin)
-
-          this.loggedIn$.next(true);
-        })
-      );
+  login() {
+    window.location.href = `${environment.apiUrl}/Auth/login`;
   }
 
-  getS3Prefix(): string {
-    return localStorage.getItem('s3Prefix') || '';
+  /**
+   * Verifica autenticación mediante cookies
+   */
+  isAuthenticated(): Observable<boolean> {
+    return this.http.get(
+      `${environment.apiUrl}/Auth/validate`,
+      { observe: 'response', withCredentials: true }
+    ).pipe(
+      map(resp => resp.status === 204),
+      catchError(() => of(false))
+    );
   }
 
+
+  getS3Prefix(): Observable<string> {
+    return this._s3Prefix.asObservable();
+  }
 
   public isAdmin(): boolean {
-    return this.isAdminSubject.value
-      || JSON.parse(localStorage.getItem('isAdmin') || 'false');
-  }
-
-  /*
-  isAdmin(): boolean {
-    const token = this.getToken();            // asegúrate de tener getToken()
-    if (!token) return false;
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role === 'admin';
-    } catch {
-      return false;
-    }
-  }*/
-
-  //exponer el estado de login como observable para alternar la vista del layout
-  getLoggedInObs(): Observable<boolean> {
-    return this.loggedIn$.asObservable();
+    return this.isAdminSubject.value;
   }
 
 
-
-
+  /** Carga perfil completo, guardando userId y s3Prefix */
   loadProfile(): Observable<ProfileResponse> {
-    return this.http.get<ProfileResponse>('/api/auth/profile').pipe(
+    return this.http.get<ProfileResponse>(`${environment.apiUrl}/Auth/profile`, {
+      withCredentials: true
+    }).pipe(
       tap(p => {
-        this._currentUser = {
-          id: p.userId,
-          userName: p.userName,
-          email: p.email,
-          // …
-          groups: p.groups    // <<< aquí cargamos los grupos
-        };
+        this._currentUser = { id: p.userId, userName: p.userName, email: p.email, groups: p.groups };
+        this._s3Prefix.next(p.s3Prefix);
+        this.isAdminSubject.next(p.isAdmin);
       })
     );
   }
 
-  /*
-  isAdmin(): boolean {
-    return this._currentUser?.groups?.includes('Admins') ?? false;
-  }*/
-
-
   /** PERFIL **/
-  getProfile(): Observable<ProfileResponse> {
-    return this.http.get<ProfileResponse>(`${environment.apiUrl}/Auth/profile`);
+  getProfile() {
+    return this.http.get<any>(`${environment.apiUrl}/Auth/profile`, {
+      withCredentials: true
+    });
   }
 
   updateProfile(data: UpdateProfileRequest): Observable<void> {
-    return this.http.put<void>(`${environment.apiUrl}/Auth/profile`, data);
+    return this.http.put<void>(`${environment.apiUrl}/Auth/profile`, data, {
+      withCredentials: true
+    });
   }
+
 
 
   /** Logout */
-  logout() {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_ID);
-    this.loggedIn$.next(false);
-    this.router.navigate(['/login']);
+  logout(): void {
+    const spa = window.location.origin.endsWith('/')
+      ? window.location.origin
+      : window.location.origin + '/';
+
+    window.location.href =
+      `${environment.apiUrl}/Auth/logout?returnUrl=${encodeURIComponent(spa)}`;
   }
 
-  isLoggedIn(): boolean {
-    return this.loggedIn$.value;
+
+  private finishLogout(): void {
+    // 2. Limpiamos cualquier dato en memoria / localStorage
+    this._currentUser = null;
+    localStorage.clear();
+    sessionStorage.clear();
+
+    // 3. Volvemos a la home y forzamos recarga para empezar “en limpio”
+    this.router.navigateByUrl('/')
+      .then(() => location.reload());
   }
 
-  getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+
+
+
+
+  isLoggedIn(): Observable<boolean> {
+    return this.loggedIn$.asObservable();
   }
 
   getCurrentUserId(): number {
-    return Number(localStorage.getItem(this.USER_ID) || '0');
+    return this._currentUser?.id ?? 0;
   }
+
+  /** Devuelve el prefijo S3 tal como está ahora (sincrónicamente) */
+  getCurrentS3Prefix(): string {
+    return this._s3Prefix.value;
+  }
+
 }

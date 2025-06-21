@@ -5,8 +5,10 @@ export interface ProfileResponse {
   firstName?: string;
   lastName?: string;
   s3Prefix: string;
+  isAdmin: boolean;
   groups?: string[];
 }
+
 
 export interface UpdateProfileRequest {
   userName: string;

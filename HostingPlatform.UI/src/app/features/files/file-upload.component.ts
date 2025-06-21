@@ -1,80 +1,80 @@
+// src/app/features/files/file-upload.component.ts
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { FileService } from '../../core/file.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { AuthService } from '../../core/auth.service';
-import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
+import { switchMap } from 'rxjs/operators';
 
-
-
+import { AuthService } from '../../core/auth.service';
+import { FileService } from '../../core/file.service';
 
 @Component({
   selector: 'app-file-upload',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    FormsModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule  
-  ],
   templateUrl: './file-upload.component.html',
   styleUrls: ['./file-upload.component.css']
 })
 export class FileUploadComponent implements OnInit {
-  uploadForm!: FormGroup;  // Declara sin inicializar
+  uploadForm!: FormGroup;
   selectedFile: File | null = null;
   prefix = '';
+  loading = false;
+  error: string | null = null;
 
   constructor(
     private fb: FormBuilder,
-    private fileService: FileService,
-    private authService: AuthService,
-    private snackBar: MatSnackBar,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private authService: AuthService,
+    private fileService: FileService
   ) { }
 
   ngOnInit(): void {
-    this.uploadForm = this.fb.group({});
-       // aqui recibe ?prefix=... desde la URL o usa la raíz del usuario
-    this.prefix = this.route.snapshot.queryParamMap.get('prefix') || '';
+    // Construir el FormGroup
+    this.uploadForm = this.fb.group({
+      file: [null, Validators.required]
+    });
+    // Leer el prefijo de la URL
+    this.route.queryParams.subscribe(params => {
+      this.prefix = params['prefix'] || '';
+    });
   }
 
+  // Cuando el usuario elige un fichero
+  onFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedFile = input.files?.[0] ?? null;
+    this.uploadForm.get('file')?.setValue(this.selectedFile);
+  }
 
-  onFileChange(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    if (input.files?.length) {
-      this.selectedFile = input.files[0];
+  // Al enviar el formulario
+  onSubmit(): void {
+    if (!this.selectedFile) {
+      this.error = 'Selecciona un archivo.';
+      return;
     }
-  }
 
-  onSubmit() {
-    if (!this.selectedFile) return;
+    this.loading = true;
+    this.error = null;
 
-    const formData = new FormData();
-    formData.append('File', this.selectedFile);
-    formData.append('UserId', this.authService.getCurrentUserId().toString());
-
-    //  AÑADE el prefix actual:
-    formData.append('Prefix', this.prefix);
-
-    this.fileService.uploadFile(formData).subscribe({
+    // Asegurarnos de tener el token cargado
+    this.authService.loadProfile().pipe(
+      switchMap(() => {
+        const fd = new FormData();
+        fd.append('File', this.selectedFile!, this.selectedFile!.name);
+        if (this.prefix) {
+          fd.append('Prefix', this.prefix);
+        }
+        return this.fileService.uploadFile(fd);
+      })
+    ).subscribe({
       next: () => {
-        // al volver, si quieres mantener la misma carpeta:
+        this.loading = false;
+        // Volver al listado, manteniendo el prefix
         this.router.navigate(['/files'], { queryParams: { prefix: this.prefix } });
       },
-      error: err => alert('Error subiendo: ' + err.message)
+      error: err => {
+        this.loading = false;
+        this.error = err.error?.message || err.message;
+      }
     });
   }
 }

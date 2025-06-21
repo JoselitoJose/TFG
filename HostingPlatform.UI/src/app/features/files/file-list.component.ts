@@ -1,18 +1,12 @@
+// src/app/features/files/file-list.component.ts
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { tap, switchMap, map } from 'rxjs/operators';
+
 import { FileService } from '../../core/file.service';
 import { AuthService } from '../../core/auth.service';
-
 import { UserFile } from '../../models/file.model';
 import { environment } from '../../../environments/environment';
-
-/*
-interface UserFile {
-  id: number;
-  fileName?: string;
-  // ...otros campos del archivo (tamaño, fecha, etc. si los añado mas adelante)
-}
-*/
 
 @Component({
   selector: 'app-file-list',
@@ -21,137 +15,144 @@ interface UserFile {
 })
 export class FileListComponent implements OnInit {
   files: UserFile[] = [];
-  loading: boolean = false;
-  errorMessage: string = '';
-  currentPrefix = '';        // carpeta raíz
-  prefix: string = '';
-  siteUrl: string = '';
+  loading = false;
+  errorMessage = '';
+
+  /** Prefijo actual dentro del bucket (termina siempre en “/” o vacío). */
+  currentPrefix = '';
+  /** Prefijo que llega a través del query-string (sin normalizar). */
+  prefix = '';
+
+  /** URL pública construida a partir del prefijo (`https://{prefix}.{domain}/`). */
+  siteUrl = '';
 
   constructor(
     private fileService: FileService,
     public authService: AuthService,
     private route: ActivatedRoute,
-    private router: Router) { }
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
+    /* 1) Cargamos perfil → ya tenemos s3Prefix y cookie válida.
+       2) Leemos ‘prefix’ de la URL.
+       3) Listamos archivos sólo con el prefijo (el back deduce el usuario desde la cookie). */
+    this.authService.loadProfile().pipe(
+      tap(() => this.loading = true),
 
-      // 1) Saca el prefijo de S3 del usuario
-      this.prefix = params['prefix'] || '';
-      //const s3p = this.authService.getS3Prefix();
-      //this.currentPrefix = s3p ? `${s3p}/` : '';
+      // leemos ?prefix=…
+      switchMap(() => this.route.queryParams.pipe(
+        map(p => p['prefix'] || '')
+      )),
 
-      // 2) Carga raíz
-      this.loadFiles();
+      tap(prefixFromUrl => {
+        this.prefix = prefixFromUrl;
 
+        // si no hay ?prefix, arrancamos en la raíz del usuario
+        const s3p = this.authService.getCurrentS3Prefix();
+        this.currentPrefix = prefixFromUrl
+          ? prefixFromUrl.replace(/\/$/, '') + '/'
+          : `${s3p}/`;
 
-      // Monta https://{usuario}.{domain}/
-      // userPrefix puede llevar o no “/” final, si es necesario la quitare
-      const up = this.prefix.replace(/\/$/, '');
-      this.siteUrl = `https://${up}.${environment.domain}/`;
+        this.buildSiteUrl();
+      }),
 
-      // this.fetchFiles();
+      // llamada final a listFiles (sin userId)
+      switchMap(() => this.fileService.listFiles(this.currentPrefix))
+    ).subscribe({
+      next: files => {
+        this.files = files;
+        this.loading = false;
+      },
+      error: err => {
+        console.error('Error cargando archivos', err);
+        this.errorMessage = err.error?.message || 'Error cargando archivos';
+        this.loading = false;
+        if (err.status === 401) this.router.navigate(['/login']);
+      }
     });
   }
-  
+
+  /** Reconstruye la URL pública del sitio estático basado en el prefijo. */
+  private buildSiteUrl(): void {
+    const up = this.currentPrefix.replace(/\/$/, '');
+    this.siteUrl = up ? `https://${up}.${environment.domain}/` : '';
+  }
+
+  /** Recarga la lista de archivos para el `currentPrefix`. */
+  private loadFiles(): void {
+    this.loading = true;
+    this.errorMessage = '';
+    this.fileService.listFiles(this.currentPrefix).subscribe({
+      next: f => { this.files = f; this.loading = false; },
+      error: e => {
+        console.error('Error listando archivos', e);
+        this.errorMessage = e.error?.message || 'Error listando archivos';
+        this.loading = false;
+      }
+    });
+  }
+
+  /** Entra en una subcarpeta cambiando la query `prefix`. */
+  enterFolder(f: UserFile): void {
+    if (!f.fileKey?.endsWith('/')) return;
+    this.router.navigate([], {
+      queryParams: { prefix: f.fileKey },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  /** Sube un nivel en la jerarquía. */
+  up(): void {
+    const parts = this.currentPrefix.split('/').filter(p => p);
+    parts.pop();
+    const newPref = parts.length ? parts.join('/') + '/' : '';
+    this.router.navigate([], {
+      queryParams: { prefix: newPref || null },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  deleteFile(id: number): void {
+    if (!confirm('¿Seguro que deseas eliminar este archivo?')) return;
+    this.fileService.deleteFile(id).subscribe({
+      next: () => this.files = this.files.filter(f => f.id !== id),
+      error: e => alert('No se pudo eliminar el archivo.')
+    });
+  }
+
+
   // ID del usuario logueado
   private get userId(): number {
     return this.authService.getCurrentUserId();
   }
 
-  loadFiles(): void {
-    this.loading = true;
-    this.errorMessage = '';
-    this.fileService.listFiles(this.userId, this.currentPrefix)
-      .subscribe({
-        next: files => {
-          this.files = files;
-          this.loading = false;
-        },
-        error: err => {
-          this.errorMessage = 'Error cargando archivos';
-          this.loading = false;
-        }
-      });
-  }
-
-  // Si es carpeta (fileKey termina en "/"), entonces entra en ella
-  enterFolder(f: UserFile): void {
-    if (!f.fileKey.endsWith('/')) return;
-    this.currentPrefix = f.fileKey;
-    this.loadFiles();
-  }
-
-  // Subir un nivel o volver atras
-  up(): void {
-    if (!this.currentPrefix) return;
-    const parts = this.currentPrefix.split('/').filter(p => p);
-    parts.pop();
-    const s3p = this.authService.getS3Prefix();
-    this.currentPrefix = parts.length
-      ? parts.join('/') + '/'
-      : (s3p ? `${s3p}/` : '');
-    this.loadFiles();
-  }
-
-  /*
-  fetchFiles(): void {
-    this.loading = true;
-    this.errorMessage = '';
-    const userId = this.authService.getCurrentUserId();
-    this.fileService.listFiles(userId).subscribe({
-      next: (files: UserFile[]) => {
-        this.files = files;
-        this.loading = false;
-      },
-      error: (err) => {
-        console.error('Error cargando archivos', err);
-        this.errorMessage = 'No se pudieron cargar los archivos.';
-        this.loading = false;
-      }
-    });
-  }*/
-
-  deleteFile(fileId: number): void {
-    if (!confirm('¿Seguro que deseas eliminar este archivo?')) {
-      return;
-    }
-    this.fileService.deleteFile(fileId).subscribe({
-      next: () => {
-        // Actualizar lista local filtrando el eliminado
-        this.files = this.files.filter(f => f.id !== fileId);
-      },
-      error: (err) => {
-        console.error('Error eliminando archivo', err);
-        alert('No se pudo eliminar el archivo. Inténtalo de nuevo.');
-      }
-    });
-  }
-
+  /** Crea una carpeta en el nivel actual */
   createFolder(): void {
     const name = prompt('Nombre de la nueva carpeta:');
-    if (!name) return;
-    this.fileService.createFolder(this.userId, name)
-      .subscribe({
-        next: () => this.loadFiles(),
-        error: (err: any) => alert('Error: ' + (err.error?.message || err.message))
-      });
+    if (!name) { return; }
+    this.fileService.createFolder(name, this.currentPrefix)
+      .subscribe({ next: () => this.loadFiles() });
   }
 
-  renameOrMove(file: UserFile): void {
-    const nk = prompt('Nueva ruta/clave completa:', file. fileKey);
+  /** Crea una sub-carpeta dentro de `parentKey` (botón + en cada fila) */
+  createFolderIn(parent: string): void {
+    const name = prompt('Nombre de la nueva carpeta:');
+    if (!name) { return; }
+    this.fileService.createFolder(name, parent)
+      .subscribe({ next: () => this.loadFiles() });
+  }
+
+  renameOrMove(f: UserFile): void {
+    const nk = prompt('Nueva ruta/clave completa:', f.fileKey);
     if (!nk) return;
-    this.fileService.moveFile(file.id, nk)
-      .subscribe({
-        next: () => this.loadFiles(),
-        error: (err: any) => alert('Error: ' + (err.error?.message || err.message))
-      });
+    this.fileService.moveFile(f.id!, nk).subscribe({
+      next: () => this.loadFiles(),
+      error: e => alert('Error: ' + (e.error?.message || e.message))
+    });
   }
-
 
   visitSite(): void {
-    if (!this.siteUrl) return;
-    window.open(this.siteUrl, '_blank');
+    if (this.siteUrl) window.open(this.siteUrl, '_blank');
   }
-
 }

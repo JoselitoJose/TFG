@@ -1,8 +1,10 @@
-<ng-container *ngIf="loggedIn$ | async; else publicContent">
+<ng-container *ngIf="isLogged; else publicContent">
+  <!-- el layout privado -->
+  <button (click)="logout()">Salir</button>
   <div class="wrapper">
     <app-sidebar class="sidebar"></app-sidebar>
-    
-  <router-outlet></router-outlet>
+
+    <router-outlet></router-outlet>
 
   </div>
 </ng-container>
@@ -11,3 +13,5 @@
   <!-- Si no estás logueado, solo muestro el outlet (ej: login/register) -->
   <router-outlet></router-outlet>
 </ng-template>
+
+

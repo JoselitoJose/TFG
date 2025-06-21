@@ -1,13 +1,15 @@
-﻿using HostingPlatform.API.AuthDTOs;
-using HostingPlatform.API.Data;
+﻿using HostingPlatform.API.Data;
+using HostingPlatform.API.Helpers;
 using HostingPlatform.API.Models;
 using HostingPlatform.API.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Threading.Tasks;
-using Amazon.CognitoIdentityProvider.Model;
-using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.Text.RegularExpressions;
 
 namespace HostingPlatform.API.Controllers
 {
@@ -18,231 +20,190 @@ namespace HostingPlatform.API.Controllers
         private readonly CognitoAuthService _authService;
         private readonly AppDbContext _context;
         private readonly AwsService _awsService;
-        private readonly CloudflareService _cloudflareService;
-        private readonly IConfiguration _configuration;
+        private readonly CloudflareService _cloudflare;
+        private readonly IConfiguration _config;
+
 
         public AuthController(
             AppDbContext context,
             CognitoAuthService authService,
             AwsService awsService,
             CloudflareService cloudflareService,
-            IConfiguration configuration
-            )
+            IConfiguration config)
         {
             _context = context;
             _authService = authService;
             _awsService = awsService;
-            _cloudflareService = cloudflareService;
-            _configuration = configuration;
+            _cloudflare = cloudflareService;
+            _config = config;
         }
 
-
-        [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest req)
+        //  /api/Auth/login    redirige al Hosted UI de Cognito
+        [HttpGet("login")]
+        public IActionResult Login(string returnUrl = "http://localhost:4200/dashboard")
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            // 0) forzar a minúsculas por si se saltan el front
-            req.UserName = req.UserName.ToLowerInvariant();
-
-            // 1) comprueba en tu BD local
-            if (await _context.Users.AnyAsync(u => u.Email == req.Email || u.UserName == req.UserName))
-                return Conflict("Usuario o email ya existe en la base de datos.");
-
-            try
-            {
-                // 2) crea en Cognito
-                await _authService.SignUpAsync(req.UserName, req.Email, req.Password);
-            }
-            catch (UsernameExistsException)
-            {
-                // ya existía en Cognito
-                return Conflict("El usuario ya existe en Cognito.");
-            }
-            catch (Exception ex)
-            {
-                // otro fallo en Cognito
-                return StatusCode(500, $"Error registrando en Cognito: {ex.Message}");
-            }
-
-            // 3) registra en BD local
-            var u = new User
-            {
-                UserName = req.UserName,
-                Email = req.Email,
-                PasswordHash = null,
-                // S3Prefix = Guid.NewGuid().ToString()
-                S3Prefix = req.UserName.ToLower() // usar nombre de usuario como prefijo
-
-            };
-            _context.Users.Add(u);
-            await _context.SaveChangesAsync();
-
-            // 4) crea carpeta vacía en S3 y se añade un index inicial por defecto
-            try
-            {
-                await _awsService.CreateUserRootFolderAsync(u.S3Prefix);
-                //await _awsService.CreateEmptyFolder(u.S3Prefix);
-            }
-            catch (Exception ex)
-            {
-                // el usuario ya está en BD, pero no se creó bien en S3
-                return StatusCode(500, $"Error creando carpeta en S3: {ex.Message}");
-            }
-
-            // 5) registrar index.html en la BD para que aparezca en el FileList
-            var indexFile = new UserFile
-            {
-                UserId = u.Id,
-                HostingId = null,
-                FileName = "index.html",
-                FileKey = $"{u.S3Prefix}/index.html",
-                S3Url = "",                // opcionalmente podria generar una URL firmada
-                UploadDate = DateTime.UtcNow
-            };
-
-            _context.UserFiles.Add(indexFile);
-            await _context.SaveChangesAsync();
-
-            // 6) Crear subdominio en Cloudflare
-            try
-            {
-                await _cloudflareService.CreateUserSubdomainAsync(u.S3Prefix);
-            }
-            catch (Exception ex)
-            {
-                // Aquí verás el mensaje exacto de por qué Cloudflare falló
-                return StatusCode(500, $"Error al crear subdominio en Cloudflare: {ex.Message}");
-            }
-
-            return Ok(new
-            {
-                userId = u.Id,
-                subdomain = $"{u.S3Prefix}.{_configuration["Cloudflare:ZoneName"]}"
-            });
+            var props = new AuthenticationProperties { RedirectUri = returnUrl };
+            return Challenge(props, OpenIdConnectDefaults.AuthenticationScheme);
         }
 
-
-
-
-        [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginRequest req)
+        //  /api/Auth/register   Hosted UI con hint “signup”
+        [HttpGet("register")]
+        public IActionResult Register()
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-
-            // 1) Autentica en Cognito
-            var result = await _authService.LoginAsync(req.EmailOrUserName, req.Password);
-
-            // 2) Trae tu BD local
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u =>
-                   u.UserName == req.EmailOrUserName ||
-                   u.Email == req.EmailOrUserName);
-            if (user == null)
-                return Unauthorized("Usuario no existe en BD");
-
-            // 3) Comprueba grupo “Admins”
-            var groups = await _authService.ListUserGroupsAsync(user.UserName);
-            bool isAdmin = groups.Contains("Admins");
-
-            // 4) Devuelve tokens  user info  flag isAdmin
-            return Ok(new
+            var props = new AuthenticationProperties
             {
-                idToken = result.IdToken,
-                accessToken = result.AccessToken,
-                refreshToken = result.RefreshToken,
-                expiresIn = result.ExpiresIn,
-                userId = user.Id,
-                userName = user.UserName,
-                s3Prefix = user.S3Prefix,
-                isAdmin = isAdmin
-            });
+                RedirectUri = "/"
+            };
+            props.Items["screen_hint"] = "signup";
+            return Challenge(props, OpenIdConnectDefaults.AuthenticationScheme);
+        }
+
+        // Cognito redirige aquí con el código. Provisionamos el usuario si es el primer login.
+        [HttpGet("callback")]
+        public async Task<IActionResult> Callback()
+        {
+            // 1) extraer username de las claims
+            var username = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                        ?? User.Identity?.Name;
+            if (string.IsNullOrEmpty(username))
+                return Unauthorized();
+
+            // 2) provisionar en BD local si no existe
+            var local = await _context.Users
+                             .FirstOrDefaultAsync(u => u.UserName == username);
+            if (local == null)
+            {
+                var email = User.Claims
+                              .FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value
+                            ?? throw new InvalidOperationException("Email missing");
+
+                local = new User
+                {
+                    UserName = username,
+                    Email = email,
+                    PasswordHash = null,
+                    S3Prefix = username.ToLowerInvariant()
+                };
+                _context.Users.Add(local);
+                await _context.SaveChangesAsync();
+
+                // carpeta + index en S3
+                await _awsService.CreateUserRootFolderAsync(local.S3Prefix);
+
+                // registrar index en BD
+                var index = new UserFile
+                {
+                    UserId = local.Id,
+                    FileName = "index.html",
+                    FileKey = $"{local.S3Prefix}/index.html",
+                    UploadDate = DateTime.UtcNow
+                };
+                _context.UserFiles.Add(index);
+                await _context.SaveChangesAsync();
+
+                // subdominio en Cloudflare
+                await _cloudflare.CreateUserSubdomainAsync(local.S3Prefix);
+            }
+
+            // 3) devolver al front-end
+            //return LocalRedirect("/");
+            return Redirect("http://localhost:4200/dashboard");
         }
 
 
 
-        ///   Devuelve el perfil del usuario actual.  
+
+        //  /api/Auth/logout   cierra cookie y cierra sesión en Cognito
+        // POST  api/Auth/logout
+        [HttpGet("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout([FromQuery] string returnUrl = "/")
+        {
+            // 1) elimina cookie local
+            await HttpContext.SignOutAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // 2) construye la URL de Cognito
+            var clientId = _config["Cognito:AppClientId"]!;
+            var domain = $"https://{_config["Cognito:Domain"]!}";
+
+            
+
+
+            // aquí comprobamos si returnUrl es absoluto o relativo
+            string redirectUri;
+            if (Uri.IsWellFormedUriString(returnUrl, UriKind.Absolute))
+            {
+                redirectUri = returnUrl;
+            }
+            else
+            {
+                redirectUri = $"{Request.Scheme}://{Request.Host}{returnUrl}";
+            }
+
+            var spaUrl = returnUrl?.TrimEnd('/') + "/";
+            var logoutUrl = CognitoUrls.Logout(clientId, domain, spaUrl);
+            return Redirect(logoutUrl);
+
+            // 3) redirige al navegador
+            return Redirect(logoutUrl);
+        }
+
+
+
+
+
+
+
+        //  /api/Auth/profile  (igual que antes)
         [Authorize]
         [HttpGet("profile")]
-        public async Task<IActionResult> GetProfile()
+        public async Task<IActionResult> Profile()
         {
-            // 1) Obtenemos el username de Cognito de las claims
-            var cognitoUsername = User.Identity?.Name;
-            if (string.IsNullOrEmpty(cognitoUsername))
-                return Unauthorized();
+            // 1) Primero, extraemos el nombre de usuario de Cognito:
+            //    intentamos cognito:username, preferred_username o sub como fallback.
+            var username = User.FindFirst("cognito:username")?.Value
+                        ?? User.FindFirst("preferred_username")?.Value
+                        ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                        ?? throw new InvalidOperationException("Username missing");
 
-            // 2) Traemos los atributos de Cognito
-            var cognitoUser = await _authService.AdminGetUserAsync(cognitoUsername);
-            var emailAttr = cognitoUser.UserAttributes.FirstOrDefault(a => a.Name == "email")?.Value;
-            var givenName = cognitoUser.UserAttributes.FirstOrDefault(a => a.Name == "given_name")?.Value;
-            var familyName = cognitoUser.UserAttributes.FirstOrDefault(a => a.Name == "family_name")?.Value;
+            // 2) Cargamos el usuario de nuestra BD local
+            var local = await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.UserName == username);
 
-            // 3) Traemos nuestro user de BD local
-            var localUser = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserName == cognitoUsername);
-            if (localUser == null)
-                return NotFound("Usuario no encontrado en BD local.");
+            if (local == null)
+                return Unauthorized("Usuario no encontrado en la base de datos.");
 
-            // 4) Armamos la respuesta
-            var resp = new ProfileResponse
+            // 3) Opcional: obtenemos sus grupos desde Cognito
+            var groups = await _authService.GetUserGroupsAsync(username);
+            var isAdmin = groups.Contains("Admin");
+
+            // 4) Construimos la respuesta
+            var email = User.FindFirst(ClaimTypes.Email)?.Value
+                        ?? throw new InvalidOperationException("Email missing");
+
+            return Ok(new
             {
-                UserId = localUser.Id,
-                UserName = localUser.UserName,
-                Email = emailAttr ?? localUser.Email,
-                FirstName = givenName,
-                LastName = familyName,
-                S3Prefix = localUser.S3Prefix
-            };
-
-            return Ok(resp);
+                userId = local.Id,
+                userName = local.UserName,
+                email,
+                s3Prefix = local.S3Prefix,
+                isAdmin,
+                groups
+            });
         }
 
 
-        ///   Actualiza email, nombres y apellido en Cognito y BD local.  
+        // GET api/Auth/validate  
+        // Devuelve 204 si hay cookie válida, 401 si no  
         [Authorize]
-        [HttpPut("profile")]
-        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest req)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+        [HttpGet("validate")]
+        public IActionResult Validate()
+            => NoContent();
 
-            // 1) Username de Cognito en token
-            var cognitoUsername = User.Identity?.Name;
-            if (string.IsNullOrEmpty(cognitoUsername))
-                return Unauthorized();
-
-            // 2) Actualizamos atributos en Cognito
-            var attrs = new List<AttributeType>
-            {
-                new() { Name = "email",       Value = req.Email },
-                new() { Name = "given_name",  Value = req.FirstName ?? string.Empty },
-                new() { Name = "family_name", Value = req.LastName  ?? string.Empty }
-            };
-            try
-            {
-                await _authService.AdminUpdateUserAttributesAsync(cognitoUsername, attrs);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Error actualizando en Cognito: {ex.Message}");
-            }
-
-            // 3) Actualizamos en BD local (solo email y username si difieren)
-            var localUser = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserName == cognitoUsername);
-            if (localUser == null)
-                return NotFound("Usuario no existe en BD local.");
-
-            localUser.Email = req.Email;
-            localUser.UserName = req.UserName; // si permites cambiar el username local también
-            _context.Users.Update(localUser);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
-        }
 
     }
+
+
 }

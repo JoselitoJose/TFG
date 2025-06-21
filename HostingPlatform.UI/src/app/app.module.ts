@@ -5,6 +5,8 @@ import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
+import { CredentialsInterceptor } from './core/credentials.interceptor';
+
 // Routing
 import { AppRoutingModule } from './app-routing.module';
 
@@ -16,7 +18,7 @@ import { AppComponent } from './app.component';
 import { AuthService } from './core/auth.service';
 import { AuthGuard } from './core/auth.guard';
 import { AdminGuard } from './core/admin.guard';
-import { TokenInterceptor } from './core/token-interceptor.service';
+//import { TokenInterceptor } from './core/token-interceptor.service';
 import { FolderDepthPipe } from './core/folder-depth.pipe'; 
 
 // Angular Material (opcional, si en tu proyecto lo usas)
@@ -53,6 +55,9 @@ import { UserCreateComponent } from './features/users/user-create.component';
 import { SidebarComponent } from './layout/mainPanel/mainPanel.component';
 //import { FooterComponent } from './layout/footer/footer.component';
 import { AdminDashboardComponent } from './features/admin/admin.component';
+import { ProfileComponent } from './features/profile/profile.component';
+import { RouterModule } from '@angular/router';
+
 
 
 @NgModule({
@@ -69,11 +74,12 @@ import { AdminDashboardComponent } from './features/admin/admin.component';
     SidebarComponent,
     UserListComponent,
     FolderDepthPipe, 
-    UserCreateComponent
+    UserCreateComponent,
+    ProfileComponent, 
+    FileUploadComponent
   ],
   imports: [
-    FileUploadComponent,
-
+    RouterModule,
     BrowserModule,
     BrowserAnimationsModule,
     HttpClientModule,
@@ -101,7 +107,8 @@ import { AdminDashboardComponent } from './features/admin/admin.component';
     AuthService,
     AuthGuard,
     AdminGuard,
-    { provide: HTTP_INTERCEPTORS, useClass: TokenInterceptor, multi: true },
+    //{ provide: HTTP_INTERCEPTORS, useClass: TokenInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: CredentialsInterceptor, multi: true },
     // configuración de ng2-charts (colores automáticos)
     { provide: NgChartsConfiguration, useValue: { generateColors: true } }
   ],

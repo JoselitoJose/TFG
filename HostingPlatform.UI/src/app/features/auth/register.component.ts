@@ -1,38 +1,24 @@
+// src/app/features/auth/register.component.ts
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-register',
-  templateUrl: './register.component.html',
-  styleUrls: ['./register.component.css']
+  templateUrl: './register.component.html'
 })
 export class RegisterComponent {
-  username: string = '';
-  email: string = '';
-  password: string = '';
-  errorMessage: string = '';
-  successMessage: string = '';
+  username = '';
+  email = '';
+  password = '';
+  errorMessage = '';
+  successMessage = '';
 
-  constructor(private authService: AuthService, private router: Router) { }
+  constructor(private authService: AuthService) { }
 
-  onRegister(): void {
-    this.errorMessage = '';
-    this.successMessage = '';
-    const data = { username: this.username, email: this.email, password: this.password };
-    this.authService.register(data).subscribe({
-      next: () => {
-        // Registro exitoso -> mostrar mensaje y redirigir a login
-        this.successMessage = 'Registro completado con éxito. Ahora puedes iniciar sesión.';
-        // Espera un momento y navega al login
-        setTimeout(() => {
-          this.router.navigate(['/login']);
-        }, 1500);
-      },
-      error: (err) => {
-        console.error('Error en registro', err);
-        this.errorMessage = 'No se pudo completar el registro. Verifica los datos e inténtalo de nuevo.';
-      }
-    });
+  onRegister() {
+    // obligamos a minúsculas en el front
+    //this.username = this.username.toLowerCase();
+    // redirigimos al Hosted UI de Cognito
+    this.authService.register();
   }
 }
