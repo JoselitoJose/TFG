@@ -1,19 +1,16 @@
 using Amazon;
 using Amazon.CognitoIdentityProvider;
 using Amazon.Runtime;
-using Amazon.Runtime.Internal.Util;
 using HostingPlatform.API.Data;
+using HostingPlatform.API.Helpers;
 using HostingPlatform.API.Models;
 using HostingPlatform.API.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using System.Net.Http.Headers;
-using static System.Net.WebRequestMethods;
 using System.Security.Claims;
 
 
@@ -133,6 +130,12 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = options.ClientId
     };
 
+    options.CorrelationCookie.SameSite = SameSiteMode.None;
+    options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
+
+    options.NonceCookie.SameSite = SameSiteMode.None;
+    options.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
+
 
     // 6) Eventos para redirigir al dashboard SPA
     options.Events = new OpenIdConnectEvents
@@ -145,51 +148,74 @@ builder.Services.AddAuthentication(options =>
         var db = svc.GetRequiredService<AppDbContext>();
         var aws = svc.GetRequiredService<AwsService>();
         var cf = svc.GetRequiredService<CloudflareService>();
-        
-        // nombre de usuario de Cognito
-        var username = ctx.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                       ?? ctx.Principal.Identity!.Name!;
-        
-        // Si no existe en tu BD local, lo creas (misma lógica de tu antiguo Callback)
-        if (!await db.Users.AnyAsync(u => u.UserName == username))
-                {
-        var email = ctx.Principal.FindFirst(ClaimTypes.Email)?.Value
-                              ?? throw new InvalidOperationException("Email missing");
-        
-        var u = new User
-        {
-            UserName = username,
-            Email = email,
-            PasswordHash = null,
-            S3Prefix = username.ToLowerInvariant()
-                  };
-        db.Users.Add(u);
-        await db.SaveChangesAsync();
-        
-                  // crea carpeta en S3  fichero index
-        await aws.CreateUserRootFolderAsync(u.S3Prefix);
-        db.UserFiles.Add(new UserFile
-        {
-            UserId = u.Id,
-            FileName = "index.html",
-            FileKey = $"{u.S3Prefix}/index.html",
-            UploadDate = DateTime.UtcNow
-                  });
-        await db.SaveChangesAsync();
-        
-                  // subdominio Cloudflare
-        await cf.CreateUserSubdomainAsync(u.S3Prefix);
-                }
-          },
+
+          var emailClaim = ctx.Principal.FindFirst(ClaimTypes.Email)?.Value;
+          var preferredClaim = ctx.Principal.FindFirst("preferred_username")?.Value;
+          var cognitoUsername = ctx.Principal.FindFirst("cognito:username")?.Value;
+
+          string rawUsername = preferredClaim                                // (1) si existe
+                             ?? cognitoUsername                               // (2) GUID / alias
+                             ?? emailClaim?.Split('@')[0]!;                   // (3) parte local
+          if (string.IsNullOrWhiteSpace(rawUsername))
+              throw new InvalidOperationException("No username in token.");
+
+          var prefix = StringHelpers.ToSlug(rawUsername);                     // slug ⇒ s3 & DNS
+
+          // evita colisiones: si ya existe “nombre”, añade -1, -2, …
+          var originalPrefix = prefix;
+          int suffix = 1;
+          while (await db.Users.AnyAsync(u => u.S3Prefix == prefix))
+              prefix = $"{originalPrefix}-{suffix++}";
+
+          // ------ creación del usuario (sólo si es nuevo) ------
+          if (!await db.Users.AnyAsync(u => u.UserName == rawUsername))
+          {
+              var u = new User
+              {
+                  UserName = rawUsername,
+                  Email = emailClaim!,
+                  S3Prefix = prefix
+              };
+              db.Users.Add(u);
+              await db.SaveChangesAsync();
+
+              // 1. carpeta + index en S3
+              var awsSvc = svc.GetRequiredService<AwsService>();
+              await awsSvc.CreateUserRootFolderAsync(prefix);
+
+              // 2. fila index.html
+              var bucket = svc.GetRequiredService<IConfiguration>()["AWS:S3BucketName"];
+              db.UserFiles.Add(new UserFile
+              {
+                  UserId = u.Id,
+                  FileName = "index.html",
+                  FileKey = $"{prefix}/index.html",
+                  S3Url = $"https://{bucket}.s3.amazonaws.com/{Uri.EscapeDataString(prefix)}/index.html",
+                  UploadDate = DateTime.UtcNow
+              });
+              await db.SaveChangesAsync();
+
+              // 3. subdominio Cloudflare
+              await cf.CreateUserSubdomainAsync(prefix);
+          }
+      },
 
 
 
         // ya NO redirigimos aquí; dejamos que el pipeline continúe
         OnRedirectToIdentityProvider = ctx =>
         {
+            if (ctx.Properties.Items.TryGetValue("screen_hint", out var screenHint))
+            {
+                ctx.ProtocolMessage.SetParameter("screen_hint", screenHint);
+            }
+
+            return Task.CompletedTask;
+            /*
             ctx.ProtocolMessage.RedirectUri =
                 $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Options.CallbackPath}";
             return Task.CompletedTask;
+            */
         }
         /*,
          OnRedirectToIdentityProviderForSignOut = ctx =>

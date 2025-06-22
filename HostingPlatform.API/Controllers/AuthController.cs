@@ -38,6 +38,9 @@ namespace HostingPlatform.API.Controllers
             _config = config;
         }
 
+
+
+
         //  /api/Auth/login    redirige al Hosted UI de Cognito
         [HttpGet("login")]
         public IActionResult Login(string returnUrl = "http://localhost:4200/dashboard")
@@ -46,18 +49,26 @@ namespace HostingPlatform.API.Controllers
             return Challenge(props, OpenIdConnectDefaults.AuthenticationScheme);
         }
 
+
         //  /api/Auth/register   Hosted UI con hint “signup”
         [HttpGet("register")]
-        public IActionResult Register()
+        public IActionResult Register(string returnUrl = "http://localhost:4200/dashboard")
         {
-            var props = new AuthenticationProperties
-            {
-                RedirectUri = "/"
-            };
+            var props = new AuthenticationProperties { RedirectUri = returnUrl };
+            // Marca esta petición como “signup”
             props.Items["screen_hint"] = "signup";
             return Challenge(props, OpenIdConnectDefaults.AuthenticationScheme);
         }
 
+
+
+        [HttpGet("callback")]
+        public IActionResult Callback()
+        {
+            return Redirect("http://localhost:4200/dashboard");
+        }
+
+        /*
         // Cognito redirige aquí con el código. Provisionamos el usuario si es el primer login.
         [HttpGet("callback")]
         public async Task<IActionResult> Callback()
@@ -90,12 +101,14 @@ namespace HostingPlatform.API.Controllers
                 // carpeta + index en S3
                 await _awsService.CreateUserRootFolderAsync(local.S3Prefix);
 
+                var bucket = _config["AWS:S3BucketName"];
                 // registrar index en BD
                 var index = new UserFile
                 {
                     UserId = local.Id,
                     FileName = "index.html",
                     FileKey = $"{local.S3Prefix}/index.html",
+                    S3Url = $"https://{bucket}.s3.amazonaws.com/{Uri.EscapeDataString(local.S3Prefix)}/index.html",
                     UploadDate = DateTime.UtcNow
                 };
                 _context.UserFiles.Add(index);
@@ -109,7 +122,7 @@ namespace HostingPlatform.API.Controllers
             //return LocalRedirect("/");
             return Redirect("http://localhost:4200/dashboard");
         }
-
+        */
 
 
 
@@ -126,9 +139,6 @@ namespace HostingPlatform.API.Controllers
             // 2) construye la URL de Cognito
             var clientId = _config["Cognito:AppClientId"]!;
             var domain = $"https://{_config["Cognito:Domain"]!}";
-
-            
-
 
             // aquí comprobamos si returnUrl es absoluto o relativo
             string redirectUri;
