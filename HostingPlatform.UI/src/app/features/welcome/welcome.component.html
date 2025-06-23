@@ -1,0 +1,123 @@
+<head>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+</head>
+
+<!-- ░░ NAVBAR ░░ -->
+<nav class="navbar">
+  <a class="logo" href="#">HostingTFG<span class="badge">Proyecto académico</span></a>
+
+  <button class="menu-btn" (click)="toggleMenu()">
+    <span class="material-icons">menu</span>
+  </button>
+
+  <div class="nav-links">
+    <a (click)="scrollTo('hero')">Inicio</a>
+    <a (click)="scrollTo('features')">Características</a>
+    <a (click)="scrollTo('pricing')">Planes</a>
+    <a (click)="scrollTo('faqs')">FAQ</a>
+    <a (click)="goToAuth()" class="btn-login">Acceder</a>
+  </div>
+</nav>
+
+<!-- ░░ HERO ░░ -->
+<section id="hero" class="hero">
+  <div class="hero-inner">
+    <h1>Hosting cloud <br><span class="gradient-text">para proyectos web modernos</span></h1>
+    <p>Despliega tu sitio estático o SPA con la maxima facilidad y seguridad disponible.</p>
+    <div class="cta-group">
+      <button class="btn-primary" (click)="goToAuth()">Comienza</button>
+      <button class="btn-secondary" (click)="scrollTo('features')">Ver más</button>
+    </div>
+  </div>
+  <!-- Separador en forma de ola -->
+  <svg class="wave" viewBox="0 0 1440 100"><path d="M0,40 C360,120 720,-40 1440,60 L1440,100 L0,100 Z"></path></svg>
+</section>
+
+<!-- ░░ FEATURES ░░ -->
+<section id="features" class="features">
+  <h2 class="section-title">Potencia que se siente</h2>
+  <div class="feature-grid">
+    <div class="feature-card" *ngFor="let f of features">
+      <span class="material-icons">{{f.icon}}</span>
+      <h3>{{f.title}}</h3>
+      <p>{{f.description}}</p>
+    </div>
+  </div>
+</section>
+
+<!-- ░░ STATS ░░ -->
+<section class="stats">
+  <div class="stat" *ngFor="let s of stats">
+    <h3>{{s.value}}</h3>
+    <p>{{s.label}}</p>
+  </div>
+</section>
+
+<!-- ░░ BENEFITS ░░ -->
+<section id="benefits" class="benefits">
+  <h2 class="section-title">Beneficios clave</h2>
+  <div class="benefit-grid">
+    <div class="benefit" *ngFor="let b of benefits">
+      <img [src]="b.image" [alt]="b.title" />
+      <div class="benefit-text">
+        <h3>{{b.title}}</h3>
+        <p>{{b.text}}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ░░ PRICING ░░ -->
+<section id="pricing" class="pricing">
+  <h2 class="section-title">Elige tu plan</h2>
+  <h6  class="section-title">
+    Tenga en cuenta que todos los planes y funcionalidades se corresponden a un proyecto de hosting academico, por lo que en ningum momento se pretende dar un servicio real de hosting.
+  </h6>
+
+  <div class="plan-grid">
+    <div class="plan-card" *ngFor="let p of plans" [class.highlight]="p.highlight">
+      <h3>{{p.name}}</h3>
+      <p class="price">{{p.price}}</p>
+      <ul>
+        <li *ngFor="let feat of p.features">✔ {{feat}}</li>
+      </ul>
+      <button class="btn-plan" (click)="goToAuth()">Seleccionar</button>
+    </div>
+
+  </div>
+
+</section>
+
+<!-- ░░ FAQ ░░ -->
+<section id="faqs" class="faqs">
+  <h2 class="section-title">Preguntas frecuentes</h2>
+
+  <!-- ► Añadimos [class.open]="q.open"  y quitamos *ngIf del answer -->
+  <div class="faq-item" *ngFor="let q of faqs"
+       [class.open]="q.open"
+       (click)="toggleFaq(q)">
+
+    <div class="faq-question">
+      {{ q.question }}
+      <span class="material-icons">
+        {{ q.open ? 'expand_less' : 'expand_more' }}
+      </span>
+    </div>
+
+    <!-- siempre en el DOM para que pueda animarse -->
+    <div class="faq-answer">
+      {{ q.answer }}
+    </div>
+  </div>
+</section>
+
+
+<!-- ░░ FOOTER ░░ -->
+<footer class="footer" id="footer">
+  <p>© {{year}} HostingTFG · Proyecto académico para TFG.</p>
+  <p>GitHub <a href="" target="_blank">/hostingtfg</a></p>
+</footer>

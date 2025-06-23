@@ -22,6 +22,7 @@ namespace HostingPlatform.API.Controllers
         private readonly AwsService _awsService;
         private readonly CloudflareService _cloudflare;
         private readonly IConfiguration _config;
+        private readonly ILogger<AuthController> _logger;
 
 
         public AuthController(
@@ -29,13 +30,15 @@ namespace HostingPlatform.API.Controllers
             CognitoAuthService authService,
             AwsService awsService,
             CloudflareService cloudflareService,
-            IConfiguration config)
+            IConfiguration config,
+            ILogger<AuthController> logger)
         {
             _context = context;
             _authService = authService;
             _awsService = awsService;
             _cloudflare = cloudflareService;
             _config = config;
+            _logger = logger;
         }
 
 
@@ -68,62 +71,6 @@ namespace HostingPlatform.API.Controllers
             return Redirect("http://localhost:4200/dashboard");
         }
 
-        /*
-        // Cognito redirige aquí con el código. Provisionamos el usuario si es el primer login.
-        [HttpGet("callback")]
-        public async Task<IActionResult> Callback()
-        {
-            // 1) extraer username de las claims
-            var username = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                        ?? User.Identity?.Name;
-            if (string.IsNullOrEmpty(username))
-                return Unauthorized();
-
-            // 2) provisionar en BD local si no existe
-            var local = await _context.Users
-                             .FirstOrDefaultAsync(u => u.UserName == username);
-            if (local == null)
-            {
-                var email = User.Claims
-                              .FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value
-                            ?? throw new InvalidOperationException("Email missing");
-
-                local = new User
-                {
-                    UserName = username,
-                    Email = email,
-                    PasswordHash = null,
-                    S3Prefix = username.ToLowerInvariant()
-                };
-                _context.Users.Add(local);
-                await _context.SaveChangesAsync();
-
-                // carpeta + index en S3
-                await _awsService.CreateUserRootFolderAsync(local.S3Prefix);
-
-                var bucket = _config["AWS:S3BucketName"];
-                // registrar index en BD
-                var index = new UserFile
-                {
-                    UserId = local.Id,
-                    FileName = "index.html",
-                    FileKey = $"{local.S3Prefix}/index.html",
-                    S3Url = $"https://{bucket}.s3.amazonaws.com/{Uri.EscapeDataString(local.S3Prefix)}/index.html",
-                    UploadDate = DateTime.UtcNow
-                };
-                _context.UserFiles.Add(index);
-                await _context.SaveChangesAsync();
-
-                // subdominio en Cloudflare
-                await _cloudflare.CreateUserSubdomainAsync(local.S3Prefix);
-            }
-
-            // 3) devolver al front-end
-            //return LocalRedirect("/");
-            return Redirect("http://localhost:4200/dashboard");
-        }
-        */
-
 
 
         //  /api/Auth/logout   cierra cookie y cierra sesión en Cognito
@@ -135,6 +82,8 @@ namespace HostingPlatform.API.Controllers
             // 1) elimina cookie local
             await HttpContext.SignOutAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme);
+
 
             // 2) construye la URL de Cognito
             var clientId = _config["Cognito:AppClientId"]!;
@@ -213,7 +162,57 @@ namespace HostingPlatform.API.Controllers
             => NoContent();
 
 
-    }
 
+
+        // DELETE api/Auth/account
+        // 1. Se valida cookie -> se obtiene username
+        // 2. Se cargan datos locales (User + UserFiles)
+        // 3. Se eliminan recursos externos (S3, Cloudflare, Cognito; los fallos se loguean)
+        // 4. Se borra todo en BD dentro de una transacción
+        // 5. Se cierra la cookie y se devuelve 204
+        [Authorize]
+        [HttpDelete("account")]
+        public async Task<IActionResult> DeleteAccount()
+        {
+            var username = User.FindFirst("cognito:username")?.Value
+                        ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                        ?? User.Identity?.Name;
+            if (string.IsNullOrWhiteSpace(username))
+                return Unauthorized();
+
+            
+            var user = await _context.Users
+              .FirstOrDefaultAsync(u => u.UserName == username);
+
+            if (user == null) return Unauthorized();
+
+            // cargar la colección aparte
+            var files = await _context.UserFiles
+                           .Where(f => f.UserId == user.Id)
+                           .ToListAsync();
+
+            /* --- eliminación en servicios externos --- */
+            try { await _awsService.DeletePrefixAsync(user.S3Prefix.TrimEnd('/') + "/"); }
+            catch (Exception ex) { _logger.LogWarning(ex, "S3 cleanup"); }
+
+            try { await _cloudflare.DeleteUserSubdomainAsync(user.S3Prefix); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Cloudflare cleanup"); }
+
+            try { await _authService.DeleteUserAsync(username); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Cognito cleanup"); }
+
+            /* --- borrar de la BD en transacción --- */
+            using var tx = await _context.Database.BeginTransactionAsync();
+            _context.UserFiles.RemoveRange(files);   
+            _context.Users.Remove(user);
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return NoContent();   // 204
+        }
+
+
+    }
 
 }

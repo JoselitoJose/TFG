@@ -56,13 +56,17 @@ import { SidebarComponent } from './layout/mainPanel/mainPanel.component';
 //import { FooterComponent } from './layout/footer/footer.component';
 import { AdminDashboardComponent } from './features/admin/admin.component';
 import { ProfileComponent } from './features/profile/profile.component';
+import { FilesizePipe } from './core/filesize.pipe';
 import { RouterModule } from '@angular/router';
+import { WelcomeComponent } from './features/welcome/welcome.component';
+
 
 
 
 @NgModule({
   declarations: [
     AppComponent,
+    WelcomeComponent,
     AdminDashboardComponent, 
     //NavComponent,
     LoginComponent,
@@ -75,8 +79,10 @@ import { RouterModule } from '@angular/router';
     UserListComponent,
     FolderDepthPipe, 
     UserCreateComponent,
-    ProfileComponent, 
-    FileUploadComponent
+    ProfileComponent,
+    FilesizePipe,
+    FileUploadComponent,
+    WelcomeComponent,
   ],
   imports: [
     RouterModule,
@@ -102,6 +108,7 @@ import { RouterModule } from '@angular/router';
     MatPaginatorModule,
     MatFormFieldModule,
     MatInputModule,
+  
   ],
   providers: [
     AuthService,

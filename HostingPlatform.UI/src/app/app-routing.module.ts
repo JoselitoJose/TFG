@@ -1,6 +1,8 @@
 // src/app/app-routing.module.ts
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { WelcomeComponent } from './features/welcome/welcome.component';
+
 
 // Auth
 import { AuthGuard } from './core/auth.guard';
@@ -24,6 +26,7 @@ import { ProfileComponent } from './features/profile/profile.component';
 
 const routes: Routes = [
   // Páginas públicas
+  { path: '', component: WelcomeComponent },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
 

@@ -150,6 +150,10 @@ export class AuthService {
   }
 
 
+  deleteAccount() {
+    return this.http.delete(`${environment.apiUrl}/Auth/account`,
+      { withCredentials: true });
+  }
 
 
 

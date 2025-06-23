@@ -58,4 +58,26 @@ public class CloudflareService
         public bool Success { get; set; }
         public object[] Errors { get; set; } = Array.Empty<object>();
     }
+
+
+    // Elimina un subdominio de usuario en Cloudflare
+    public async Task DeleteUserSubdomainAsync(string prefix)
+    {
+        var wanted = $"{prefix.ToLower()}.{_zoneName}";
+
+        var listUrl = $"zones/{_zoneId}/dns_records?type=CNAME&name={wanted}";
+        var list = await _http.GetFromJsonAsync<CFListResp>(listUrl);
+        if (list == null || list.Result == null) return;
+
+        foreach (var rec in list.Result)
+            await _http.DeleteAsync($"zones/{_zoneId}/dns_records/{rec.Id}");
+    }
+
+    // Elimina todos los subdominios de usuario en Cloudflare
+    private sealed class CFListResp
+    {
+        public List<Record> Result { get; set; } = new();
+        public sealed class Record { public string Id { get; set; } = ""; }
+    }
+
 }

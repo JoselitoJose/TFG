@@ -136,6 +136,12 @@ builder.Services.AddAuthentication(options =>
     options.NonceCookie.SameSite = SameSiteMode.None;
     options.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
 
+    //   TIMER más corto → menos cookies “viejas”
+    options.NonceCookie.MaxAge = TimeSpan.FromMinutes(20);
+    options.CorrelationCookie.MaxAge = TimeSpan.FromMinutes(20);
+
+    
+
 
     // 6) Eventos para redirigir al dashboard SPA
     options.Events = new OpenIdConnectEvents
@@ -209,6 +215,11 @@ builder.Services.AddAuthentication(options =>
             {
                 ctx.ProtocolMessage.SetParameter("screen_hint", screenHint);
             }
+            var cookies = ctx.HttpContext.Request.Cookies.Keys
+                .Where(k => k.StartsWith(".AspNetCore.Correlation.") ||
+                            k.StartsWith(".AspNetCore.OpenIdConnect.Nonce."));
+            foreach (var c in cookies)
+                ctx.HttpContext.Response.Cookies.Delete(c);
 
             return Task.CompletedTask;
             /*

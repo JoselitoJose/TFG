@@ -1,23 +1,51 @@
-.content {
-  padding: 10px;
+/* contenedor general */
+.profile-wrapper {
+  max-width: 920px;
+  margin: 0 auto;
 }
 
-.card-user .image img {
-  width: 100%;
-  height:100%;
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+/* cabecera */
+.hero {
+  padding: 2.5rem 2rem;
+  background: linear-gradient(135deg, #007bff 0%, #5b8df9 100%);
+  border-radius: 0.75rem;
+  color: #fff;
 }
 
-.card-user .avatar {
-  
-  width: 80px;
-  height: 80px;
+.avatar-lg {
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
-  margin: -40px auto 0;
+  object-fit: cover;
 }
 
-.button-container .row h5 {
-  margin: 0;
-  font-weight: bold;
+/* tarjetas resumen */
+.stat-card {
+  padding: 1.25rem 0.5rem;
+  border-radius: 0.65rem;
+  background: #ffffff;
+}
+
+  .stat-card h4 {
+    font-weight: 700;
+  }
+
+/* formulario */
+.card h4 {
+  font-weight: 600;
+}
+
+.btn-fill {
+  min-width: 160px;
+}
+
+/* responsive  */
+@media (max-width: 575.98px) {
+  .hero {
+    text-align: center;
+  }
+
+    .hero img {
+      margin: 0 auto;
+    }
 }

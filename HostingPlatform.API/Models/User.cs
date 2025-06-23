@@ -22,5 +22,6 @@ namespace HostingPlatform.API.Models
 
         // Espacio personal en S3 mediante un prefijo único que se asigna automáticamente tras el registro
         public string S3Prefix { get; set; }
+
     }
 }

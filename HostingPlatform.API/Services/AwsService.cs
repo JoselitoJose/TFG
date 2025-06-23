@@ -238,5 +238,36 @@ namespace HostingPlatform.API.Services
             await _s3Client.PutObjectAsync(putIndex);
         }
 
-    } 
+
+
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+        //////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+        public async Task DeletePrefixAsync(string prefix)
+        {
+            var listReq = new ListObjectsV2Request { BucketName = _bucket, Prefix = prefix };
+            ListObjectsV2Response list;
+            do
+            {
+                list = await _s3Client.ListObjectsV2Async(listReq);
+                if (list.S3Objects.Count == 0) break;
+
+                var delete = new DeleteObjectsRequest
+                {
+                    BucketName = _bucket,
+                    Objects = list.S3Objects
+                                 .Select(o => new KeyVersion { Key = o.Key })
+                                 .ToList()
+                };
+                await _s3Client.DeleteObjectsAsync(delete);
+
+                listReq.ContinuationToken = list.NextContinuationToken;
+            } while (list.IsTruncated);
+        }
+
+
+
+    }
 }

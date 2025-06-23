@@ -130,6 +130,17 @@ namespace HostingPlatform.API.Services
             return res.Groups.Select(g => g.GroupName).ToList();
         }
 
+       
+        public async Task DeleteUserAsync(string username)
+        {
+            await _cognitoClient.AdminDeleteUserAsync(new AdminDeleteUserRequest
+            {
+                UserPoolId = _userPoolId,
+                Username = username
+            });
+        }
+
+
     }
 }
 
