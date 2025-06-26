@@ -43,10 +43,15 @@ namespace HostingPlatform.API.Controllers
 
 
 
+        [AllowAnonymous]
+        [HttpGet("health")]
+        public IActionResult Health() => Ok(new { status = "Up" });
+
+
 
         //  /api/Auth/login    redirige al Hosted UI de Cognito
         [HttpGet("login")]
-        public IActionResult Login(string returnUrl = "http://localhost:4200/dashboard")
+        public IActionResult Login(string returnUrl = "https://hostingtfg.me/dashboard")
         {
             var props = new AuthenticationProperties { RedirectUri = returnUrl };
             return Challenge(props, OpenIdConnectDefaults.AuthenticationScheme);
@@ -55,7 +60,7 @@ namespace HostingPlatform.API.Controllers
 
         //  /api/Auth/register   Hosted UI con hint “signup”
         [HttpGet("register")]
-        public IActionResult Register(string returnUrl = "http://localhost:4200/dashboard")
+        public IActionResult Register(string returnUrl = "https://hostingtfg.me/dashboard")
         {
             var props = new AuthenticationProperties { RedirectUri = returnUrl };
             // Marca esta petición como “signup”
@@ -64,14 +69,14 @@ namespace HostingPlatform.API.Controllers
         }
 
 
-
+/*
         [HttpGet("callback")]
         public IActionResult Callback()
         {
-            return Redirect("http://localhost:4200/dashboard");
+            return Redirect("https://hostingtfg.me/dashboard");
         }
 
-
+*/
 
         //  /api/Auth/logout   cierra cookie y cierra sesión en Cognito
         // POST  api/Auth/logout

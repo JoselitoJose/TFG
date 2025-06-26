@@ -12,17 +12,40 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Net.Http.Headers;
 using System.Security.Claims;
-
+using Microsoft.AspNetCore.HttpOverrides;
 
 
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    // HTTP
+    options.ListenAnyIP(5000);
+
+/*    // HTTPS con tu certificado de Origin CA
+    options.ListenAnyIP(443, listenOpts =>
+    {
+        listenOpts.UseHttps(
+            "/etc/ssl/cloudflare/hostingtfg-origin.pem",
+            "/etc/ssl/cloudflare/hostingtfg-origin.key"
+        );
+    });
+*/
+});
+
 Microsoft.IdentityModel.Logging.IdentityModelEventSource.ShowPII = true;
 
 
 // — CORS para Angular en localhost —
 builder.Services.AddCors(o => o.AddPolicy("AllowAngular", p => p
-    .WithOrigins("http://localhost:4200", "https://localhost:4200")
+    .WithOrigins(
+       "http://localhost:4200", 
+       "https://localhost:4200",
+       "https://hostingtfg.me",         // <--- nuevo
+       "https://www.hostingtfg.me",     // <--- nuevo
+       "https://api.hostingtfg.me",      // <--- si algún cliente llama desde aquí
+       "https://auth.hostingtfg.me"
+    )
     .AllowAnyHeader()
     .AllowAnyMethod()
     .AllowCredentials()
@@ -57,7 +80,8 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
 
 
-
+var logger = builder.Logging.Services.BuildServiceProvider()
+                 .GetRequiredService<ILogger<Program>>();
 
 
 // --- OpenID Connect (Cognito Hosted UI) ---
@@ -93,6 +117,7 @@ builder.Services.AddAuthentication(options =>
 {
     // 1) Señalamos el Hosted UI como authority
     options.Authority = $"https://cognito-idp.{regionCog}.amazonaws.com/{userPoolId}";
+   // options.Authority = $"https://{hostedDomain}";
     options.MetadataAddress = $"{options.Authority}/.well-known/openid-configuration";
 
     options.ClientId = clientId;
@@ -125,7 +150,7 @@ builder.Services.AddAuthentication(options =>
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
-        ValidIssuer = options.Authority,
+        ValidIssuer =  options.Authority, // issuer real del token
         ValidateAudience = true,
         ValidAudience = options.ClientId
     };
@@ -205,41 +230,76 @@ builder.Services.AddAuthentication(options =>
               await cf.CreateUserSubdomainAsync(prefix);
           }
       },
-
-
-
         // ya NO redirigimos aquí; dejamos que el pipeline continúe
         OnRedirectToIdentityProvider = ctx =>
         {
-            if (ctx.Properties.Items.TryGetValue("screen_hint", out var screenHint))
-            {
-                ctx.ProtocolMessage.SetParameter("screen_hint", screenHint);
-            }
+
+            // OBLIGAMOS a https://api.hostingtfg.me/api/Auth/callback
+            var host = ctx.Request.Host.Value;            // "api.hostingtfg.me"
+            var isLocal = host.Contains("localhost"); 
+            var scheme = isLocal ? "http" : "https";
+            var uri    = $"{scheme}://{host}{ctx.Options.CallbackPath}";
+            ctx.ProtocolMessage.RedirectUri =
+                 $"https://{host}{ctx.Options.CallbackPath}";
+            
+           //ctx.ProtocolMessage.RedirectUri =
+              //   $"https://{host}{ctx.Options.CallbackPath}";
+
+           // if (ctx.Properties.Items.TryGetValue("screen_hint", out var screenHint))
+           // {
+           //     ctx.ProtocolMessage.SetParameter("screen_hint", screenHint);
+           // }
             var cookies = ctx.HttpContext.Request.Cookies.Keys
                 .Where(k => k.StartsWith(".AspNetCore.Correlation.") ||
                             k.StartsWith(".AspNetCore.OpenIdConnect.Nonce."));
             foreach (var c in cookies)
                 ctx.HttpContext.Response.Cookies.Delete(c);
 
+           // var host = ctx.Request.Host.Host;            // "api.hostingtfg.me"
+            //ctx.ProtocolMessage.RedirectUri =
+            //    $"https://{host}{ctx.Options.CallbackPath}";
+
+            logger.LogInformation("RedirectUri → {RedirectUri}", uri);
             return Task.CompletedTask;
             /*
             ctx.ProtocolMessage.RedirectUri =
                 $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Options.CallbackPath}";
             return Task.CompletedTask;
             */
-        }
-        /*,
+        },
          OnRedirectToIdentityProviderForSignOut = ctx =>
          {
-             ctx.ProtocolMessage.PostLogoutRedirectUri = "http://localhost:4200/";
-             return Task.CompletedTask;
-         }*/
+            // OBLIGAMOS a https://hostingtfg.me/signout-cognito
+            var host = ctx.Request.Host.Host;            // "hostingtfg.me" en UI
+            ctx.ProtocolMessage.PostLogoutRedirectUri =
+                 $"https://{host}{ctx.Options.SignedOutCallbackPath}";
+            return Task.CompletedTask;
+         
+        }
     };
 });
 
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders =
+        ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+    // Con Cloudflare las IP cambian, así que vaciamos las listas
+    KnownNetworks = { },
+    KnownProxies = { }
+});
+
+/*
+app.Use((ctx,next)=>{
+    // Cloudflare siempre envía X-Forwarded-Proto: https
+    ctx.Request.Scheme = ctx.Request.Headers["X-Forwarded-Proto"];
+    return next();
+});
+*/
+
 app.UseHttpsRedirection();
 app.UseRouting(); //nuevo
 
@@ -247,6 +307,13 @@ app.UseCors("AllowAngular");
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseEndpoints(endpoints =>
+{
+    endpoints.MapControllerRoute(
+        name: "default",
+        pattern: "api/{controller}/{action=Index}/{id?}");
+});
+
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())
