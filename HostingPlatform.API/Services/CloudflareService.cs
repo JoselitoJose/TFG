@@ -23,7 +23,7 @@ public class CloudflareService
             name = sub,
             content = _zoneName,
             ttl = 3600,
-            proxied = false
+            proxied = true
         };
 
         var resp = await _http.PostAsJsonAsync(
