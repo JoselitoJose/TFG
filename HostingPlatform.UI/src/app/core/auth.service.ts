@@ -74,18 +74,6 @@ export class AuthService {
 
   /** Login */
   login() {
-   // window.location.href = `${environment.apiUrl}/Auth/login`;
-   // window.location.href =  
-    //  `${environment.cognito.domain}/login?response_type=code`
-    //  + `&client_id=${environment.cognito.clientId}`
-    //  + `&redirect_uri=${encodeURIComponent(environment.apiUrl + '/api/Auth/callback')}`;
-  //    window.location.href =
-   // `${environment.cognito.domain}/login` +
-   // `?response_type=code&scope=email%20openid%20profile` +
-   // `&client_id=${environment.cognito.clientId}` +
-   // `&redirect_uri=${encodeURIComponent(
-    //     environment.apiUrl + '/api/Auth/callback'
-    //  )}`;
      window.location.href = `${environment.apiUrl}/Auth/login`;
 
    }
