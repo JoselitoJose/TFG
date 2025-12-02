@@ -1,6 +1,6 @@
 export interface AwsInstance {
   InstanceId: string;
-  State: any; // Por ejemplo, { Name: string } (ajusta según la respuesta de la API)
+  State: any; 
   InstanceType: string;
-  // Agrega otros campos necesarios
+  
 }
