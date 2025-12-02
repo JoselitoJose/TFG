@@ -69,15 +69,6 @@ namespace HostingPlatform.API.Controllers
         }
 
 
-/*
-        [HttpGet("callback")]
-        public IActionResult Callback()
-        {
-            return Redirect("https://hostingtfg.me/dashboard");
-        }
-
-*/
-
         //  /api/Auth/logout   cierra cookie y cierra sesión en Cognito
         // POST  api/Auth/logout
         [HttpGet("logout")]
