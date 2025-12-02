@@ -22,15 +22,6 @@ builder.WebHost.ConfigureKestrel(options =>
     // HTTP
     options.ListenAnyIP(5000);
 
-/*    // HTTPS con tu certificado de Origin CA
-    options.ListenAnyIP(443, listenOpts =>
-    {
-        listenOpts.UseHttps(
-            "/etc/ssl/cloudflare/hostingtfg-origin.pem",
-            "/etc/ssl/cloudflare/hostingtfg-origin.key"
-        );
-    });
-*/
 });
 
 Microsoft.IdentityModel.Logging.IdentityModelEventSource.ShowPII = true;
@@ -242,30 +233,17 @@ builder.Services.AddAuthentication(options =>
             ctx.ProtocolMessage.RedirectUri =
                  $"https://{host}{ctx.Options.CallbackPath}";
             
-           //ctx.ProtocolMessage.RedirectUri =
-              //   $"https://{host}{ctx.Options.CallbackPath}";
-
-           // if (ctx.Properties.Items.TryGetValue("screen_hint", out var screenHint))
-           // {
-           //     ctx.ProtocolMessage.SetParameter("screen_hint", screenHint);
-           // }
             var cookies = ctx.HttpContext.Request.Cookies.Keys
                 .Where(k => k.StartsWith(".AspNetCore.Correlation.") ||
                             k.StartsWith(".AspNetCore.OpenIdConnect.Nonce."));
             foreach (var c in cookies)
                 ctx.HttpContext.Response.Cookies.Delete(c);
 
-           // var host = ctx.Request.Host.Host;            // "api.hostingtfg.me"
-            //ctx.ProtocolMessage.RedirectUri =
-            //    $"https://{host}{ctx.Options.CallbackPath}";
+
 
             logger.LogInformation("RedirectUri → {RedirectUri}", uri);
             return Task.CompletedTask;
-            /*
-            ctx.ProtocolMessage.RedirectUri =
-                $"{ctx.Request.Scheme}://{ctx.Request.Host}{ctx.Options.CallbackPath}";
-            return Task.CompletedTask;
-            */
+
         },
          OnRedirectToIdentityProviderForSignOut = ctx =>
          {
@@ -292,13 +270,7 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
     KnownProxies = { }
 });
 
-/*
-app.Use((ctx,next)=>{
-    // Cloudflare siempre envía X-Forwarded-Proto: https
-    ctx.Request.Scheme = ctx.Request.Headers["X-Forwarded-Proto"];
-    return next();
-});
-*/
+
 
 app.UseHttpsRedirection();
 app.UseRouting(); //nuevo
