@@ -136,21 +136,6 @@ namespace HostingPlatform.API.Controllers
 
 
 
-        /*public async Task<IActionResult> ListFiles([FromQuery] int userId, [FromQuery] int? hostingId)
-        {
-            // Consulta los archivos en la BD asociados al usuario (y, si se especifica, al hosting)
-            var filesQuery = _context.UserFiles.AsQueryable().Where(f => f.UserId == userId);
-            if (hostingId.HasValue)
-            {
-                filesQuery = filesQuery.Where(f => f.HostingId == hostingId.Value);
-            }
-            var files = await filesQuery.ToListAsync();
-            return Ok(files);
-        }*/
-
-
-
-
 
         [HttpPost("folder")]
         public async Task<IActionResult> CreateFolder([FromBody] CreateFolderRequest dto)
